@@ -2,7 +2,11 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="קנה חכם IL" />
   <title>קנה חכם IL — סקר שוק והשוואת מחירים</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -43,7 +47,7 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">קנה חכם <span class="text-blue-600">IL</span></h1>
-          <p class="text-xs text-slate-500">סקר שוק חכם והשוואת כדאיות באתרי ישראל</p>
+          <p class="text-xs text-slate-500">סקר שוק חכם והשוואה ב-160+ אתרים</p>
         </div>
       </div>
 
@@ -72,7 +76,7 @@
       </button>
       <button type="button" data-tab="launcher" class="nav-tab bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
         <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-        חיפוש חי באתרים
+        כל החנויות (<span id="storesCountTab">160+</span>)
       </button>
       <button type="button" data-tab="custom" class="nav-tab bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
         <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
@@ -93,9 +97,9 @@
       <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
       <div>
         <span class="font-bold">מצב הדגמה מקומי:</span>
-        הקטלוג המובנה מציג נתוני דוגמה. כדי לקבל מחירים חיים מהרשת, הפעילו את שרת ה-Backend מהחבילה והגדירו את כתובת השרת דרך
+        כדי לחפש כל מוצר עם מחירים חיים, חברו את שרת ה-Backend דרך
         <button id="btnBannerServer" type="button" class="underline font-bold text-amber-950 hover:text-blue-700">חיבור שרת חי</button>
-        — או עברו ל<button id="btnJumpLauncher" type="button" class="underline font-bold text-amber-950 hover:text-blue-700">חיפוש חי באתרים</button>.
+        — או עברו ללשונית <button id="btnJumpLauncher" type="button" class="underline font-bold text-amber-950 hover:text-blue-700">כל החנויות</button>.
       </div>
     </div>
 
@@ -104,7 +108,7 @@
       <div class="flex flex-col sm:flex-row gap-2.5">
         <div class="relative flex-1">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="searchInput" type="text" placeholder="מה בא לך לקנות? (למשל: אוזניות סוני, נינג'ה גריל, PS5, בושם, שמן זית...)" class="w-full pr-10 pl-10 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 focus:bg-white transition" />
+          <input id="searchInput" type="text" placeholder="חפש כל מוצר שבא לך (אייפון 16, PlayStation 5, מקרר, נייקי, בושם, שולחן גיימינג...)" class="w-full pr-10 pl-10 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 focus:bg-white transition" />
           <button id="btnClearSearch" type="button" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
@@ -117,12 +121,12 @@
 
       <!-- Quick Suggestions -->
       <div class="flex items-center gap-2 flex-wrap text-xs">
-        <span class="text-slate-500 font-medium">חיפושים נפוצים:</span>
+        <span class="text-slate-500 font-medium">נסו לחפש:</span>
+        <button type="button" class="quick-query px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition" data-q="PlayStation 5 Slim">PlayStation 5 Slim</button>
         <button type="button" class="quick-query px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition" data-q="Sony WH-1000XM5">Sony WH-1000XM5</button>
-        <button type="button" class="quick-query px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition" data-q="Ninja">Ninja Grill</button>
-        <button type="button" class="quick-query px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition" data-q="PlayStation 5">PlayStation 5</button>
-        <button type="button" class="quick-query px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition" data-q="La Roche-Posay">La Roche-Posay</button>
-        <button type="button" class="quick-query px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition" data-q="נעלי ריצה">נעלי ריצה</button>
+        <button type="button" class="quick-query px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition" data-q="Ninja Foodi">Ninja Foodi</button>
+        <button type="button" class="quick-query px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition" data-q="iPhone 16 Pro">iPhone 16 Pro</button>
+        <button type="button" class="quick-query px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition" data-q="נעלי ריצה Nike">נעלי ריצה Nike</button>
       </div>
 
       <!-- Collapsible Weights Panel -->
@@ -130,21 +134,21 @@
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
             <i data-lucide="scale" class="w-4 h-4 text-blue-600"></i>
-            איך לשקלל את ציון "הכי משתלם"? (משנה את הדירוג בזמן אמת)
+            איך לשקלל את ציון "הכי משתלם"? (מעדכן את כל החנויות מיד)
           </h2>
           <button id="btnResetWeights" type="button" class="text-xs text-blue-600 hover:underline font-medium">איפוס לברירת מחדל</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <div class="flex justify-between text-xs font-semibold mb-1.5">
-              <span>מחיר כולל (עם משלוח)</span>
+              <span>מחיר כולל</span>
               <span id="wPriceVal" class="text-blue-600">45%</span>
             </div>
             <input id="wPrice" type="range" min="10" max="80" value="45" class="w-full range-slider" />
           </div>
           <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <div class="flex justify-between text-xs font-semibold mb-1.5">
-              <span>ביקורות ודירוג גולשים</span>
+              <span>ביקורות ודירוג</span>
               <span id="wRatingVal" class="text-blue-600">25%</span>
             </div>
             <input id="wRating" type="range" min="0" max="60" value="25" class="w-full range-slider" />
@@ -158,7 +162,7 @@
           </div>
           <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <div class="flex justify-between text-xs font-semibold mb-1.5">
-              <span>אחריות ואמינות חנות</span>
+              <span>אמינות חנות ישראלית</span>
               <span id="wTrustVal" class="text-blue-600">15%</span>
             </div>
             <input id="wTrust" type="range" min="0" max="50" value="15" class="w-full range-slider" />
@@ -167,33 +171,87 @@
       </div>
     </section>
 
-    <!-- VIEW 1: SURVEY & COMPARISON -->
-    <div id="view-survey" class="space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div id="categoryFilters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-        <div class="flex items-center gap-2 shrink-0">
-          <label for="sortSelect" class="text-xs font-semibold text-slate-500">מיון:</label>
-          <select id="sortSelect" class="text-xs font-semibold bg-white border border-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="value">הכי משתלם (ציון משוקלל)</option>
-            <option value="price_asc">הכי זול (כולל משלוח)</option>
-            <option value="rating">דירוג מוצר וחנות גבוה</option>
-          </select>
+    <!-- VIEW 1: SURVEY & ALL STORE OPTIONS -->
+    <div id="view-survey" class="space-y-4">
+      <div id="liveErrorBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-900 space-y-2"></div>
+
+      <!-- Active Search Controls Bar (shown when there is an active product/search) -->
+      <div id="surveyToolbar" class="hidden bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="activeProductTitle" class="text-base font-extrabold text-slate-900"></h2>
+              <span id="activeOffersCount" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700"></span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">מציג את כל האופציות שנמצאו — בחרו איך לסדר את החנויות:</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btnOpenChartModal" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-blue-600"></i>
+              גרף השוואה
+            </button>
+            <button id="btnSaveActiveProduct" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+              שמור
+            </button>
+          </div>
+        </div>
+
+        <!-- Multi-Sort Pills + Region Filter -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+            <span class="text-[11px] font-bold text-slate-400 ml-1 shrink-0">סדר לפי:</span>
+            <button type="button" data-sort="value" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition">הכי משתלם</button>
+            <button type="button" data-sort="price_asc" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">מהזול ליקר</button>
+            <button type="button" data-sort="price_desc" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">מהיקר לזול</button>
+            <button type="button" data-sort="rating" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">הכי מדורג</button>
+            <button type="button" data-sort="il_first" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">חנויות בארץ קודם</button>
+            <button type="button" data-sort="speed" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">אספקה מהירה</button>
+          </div>
+
+          <div class="flex items-center gap-3 flex-wrap text-xs shrink-0">
+            <select id="regionFilter" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none">
+              <option value="all">כל החנויות (ארץ + חו״ל)</option>
+              <option value="il">חנויות בישראל בלבד</option>
+              <option value="intl">אתרים מחו״ל בלבד</option>
+            </select>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 font-medium">
+              <input id="chkFilterAccessories" type="checkbox" checked class="rounded text-blue-600" />
+              <span>סנן אביזרים זולים מדי</span>
+            </label>
+          </div>
         </div>
       </div>
 
-      <div id="surveyResults" class="space-y-4"></div>
+      <!-- All Store Offers List -->
+      <div id="allOffersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
 
+      <!-- Clean Initial State when Live Server is Connected (before first search) -->
+      <div id="liveReadyPrompt" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+          <i data-lucide="search" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-base font-extrabold text-slate-900">השרת החי מחובר ומוכן — חפש כל מוצר!</h3>
+        <p class="text-sm text-slate-600 max-w-md mx-auto">
+          הקלידו למעלה שם של כל מוצר (טכנולוגיה, חשמל, אופנה, פארם, סופר או גיימינג) ולחצו <strong>ערוך סקר שוק</strong> כדי לקבל את כל החנויות והמחירים האמיתיים.
+        </p>
+        <div class="pt-1">
+          <button id="btnShowDemos" type="button" class="text-xs font-semibold text-blue-600 hover:underline">או הצג דוגמאות מקומיות</button>
+        </div>
+      </div>
+
+      <!-- Empty Search State -->
       <div id="surveyEmpty" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
         <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
           <i data-lucide="search-x" class="w-6 h-6"></i>
         </div>
-        <h3 class="text-base font-bold text-slate-900">המוצר לא נמצא בקטלוג המקומי</h3>
+        <h3 class="text-base font-bold text-slate-900">לא נמצאו תוצאות תחת הסינון הנוכחי</h3>
         <p class="text-sm text-slate-600 max-w-md mx-auto">
-          חברו שרת חי (Backend) כדי למשוך תוצאות אמיתיות מיד, פתחו חיפוש חי באתרים המובילים, או הוסיפו סקר ידני.
+          נסו לשנות את סינון האזור ל"כל החנויות", להוריד את הסימון מ"סנן אביזרים", או לחפש ישירות בלשונית <strong>כל החנויות (160+)</strong>.
         </p>
         <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
           <button id="btnEmptyToLauncher" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
-            חפש באתר חי באתרים המובילים
+            חפש ב-160+ חנויות
           </button>
           <button id="btnEmptyToCustom" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
             הוסף סקר ידני
@@ -202,21 +260,27 @@
       </div>
     </div>
 
-    <!-- VIEW 2: LIVE MULTI-SITE LAUNCHER -->
+    <!-- VIEW 2: 160+ STORES DIRECTORY & LIVE LAUNCHER -->
     <div id="view-launcher" class="hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">חיפוש חי באתרים המובילים בישראל ובחו"ל</h2>
-            <p class="text-xs text-slate-500">הקלידו מוצר למעלה ולחצו על כל חנות כדי לפתוח את תוצאות החיפוש האמיתיות שלה בטאב חדש.</p>
+            <h2 class="text-base font-bold text-slate-900">כל החנויות והאתרים המובילים (<span id="totalStoresTitle">160+</span>)</h2>
+            <p class="text-xs text-slate-500">לחצו על כל חנות כדי לחפש בה ישירות את המוצר שהקלדתם למעלה, או סננו לפי תחום ושם חנות.</p>
           </div>
           <span id="launcherQueryBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold self-start sm:self-auto">
             <i data-lucide="tag" class="w-3.5 h-3.5"></i>
-            מחפש: <span id="launcherQueryText">אוזניות Sony</span>
+            מחפש: <span id="launcherQueryText">PlayStation 5</span>
           </span>
         </div>
 
-        <div id="launcherGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <!-- Store Filter Controls -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="storeFilterInput" type="text" placeholder="סנן חנות לפי שם (למשל: KSP, שופרסל, סופר-פארם, זארה...)" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div id="storeCatPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0"></div>
+        </div>
+
+        <div id="launcherGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
       </div>
     </div>
 
@@ -225,7 +289,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-5">
         <div>
           <h2 class="text-base font-bold text-slate-900">הוספת סקר מחירים ידני</h2>
-          <p class="text-xs text-slate-500">מצאתם מחירים בכמה חנויות? הזינו אותם כאן והמנוע שלנו ישקלל מחיר, משלוח, אחריות ודירוג ויגיד לכם מה הכי משתלם.</p>
+          <p class="text-xs text-slate-500">מצאתם מחירים בכמה חנויות? הזינו אותם כאן והמנוע שלנו ישקלל מחיר, משלוח, אחריות ודירוג ויסדר לכם את כל האופציות.</p>
         </div>
 
         <form id="customSurveyForm" class="space-y-4">
@@ -260,7 +324,7 @@
           <div class="flex justify-end gap-2 pt-2">
             <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition flex items-center gap-2 shadow-sm">
               <i data-lucide="calculator" class="w-4 h-4"></i>
-              חשב והוסף לסקר השוק
+              חשב והצג את כל האופציות
             </button>
           </div>
         </form>
@@ -273,11 +337,11 @@
         <h2 class="text-base font-bold text-slate-900">המוצרים ששמרת למעקב</h2>
         <button id="btnClearSaved" type="button" class="text-xs font-semibold text-rose-600 hover:underline hidden">נקה הכל</button>
       </div>
-      <div id="savedList" class="space-y-4"></div>
+      <div id="savedList" class="space-y-3"></div>
       <div id="savedEmpty" class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
         <i data-lucide="bookmark" class="w-8 h-8 text-slate-300 mx-auto"></i>
         <p class="text-sm font-semibold text-slate-700">עדיין לא שמרת מוצרים</p>
-        <p class="text-xs text-slate-500">לחץ על סמל הסימנייה בכל מוצר כדי לעקוב אחריו כאן.</p>
+        <p class="text-xs text-slate-500">לחץ על כפתור "שמור" אחרי כל חיפוש כדי לחזור אליו בלחיצה.</p>
       </div>
     </div>
 
@@ -297,7 +361,7 @@
       </div>
       <form id="serverConfigForm" class="p-5 space-y-4 text-xs">
         <p class="text-slate-600 leading-relaxed">
-          כאשר תפעילו את שרת ה-Node.js מהחבילה בענן (למשל Render או Railway) ותגדירו מפתח SerpApi, הדביקו כאן את כתובת ה-HTTPS של השרת כדי לבצע סקר מחירים חי בישראל.
+          הדביקו כאן את כתובת ה-HTTPS של השרת שלכם (למשל ב-Render) כדי להריץ חיפושים חיים מכל מקום.
         </p>
         <div>
           <label for="serverUrlInput" class="block font-bold text-slate-700 mb-1">כתובת השרת (HTTPS)</label>
@@ -316,12 +380,12 @@
     </div>
   </div>
 
-  <!-- Detailed Breakdown Modal -->
+  <!-- Chart Comparison Modal -->
   <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
         <div>
-          <span id="modalCat" class="text-[11px] font-bold uppercase tracking-wider text-blue-600"></span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">השוואה גרפית</span>
           <h3 id="modalTitle" class="text-base font-extrabold text-slate-900"></h3>
         </div>
         <button id="btnCloseModal" type="button" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">
@@ -329,33 +393,11 @@
         </button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-5">
-        <div id="modalWinnerBox" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
-
+      <div class="p-5 overflow-y-auto space-y-4">
         <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4">
-          <h4 class="text-xs font-bold text-slate-700 mb-2">השוואת מחיר כולל (₪) מול ציון כדאיות</h4>
-          <div class="relative h-60">
+          <h4 class="text-xs font-bold text-slate-700 mb-2">מחיר כולל (₪) מול ציון כדאיות (12 האופציות המובילות)</h4>
+          <div class="relative h-64">
             <canvas id="comparisonChart"></canvas>
-          </div>
-        </div>
-
-        <div>
-          <h4 class="text-xs font-bold text-slate-700 mb-2">פירוט מלא לפי חנות</h4>
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-xs text-right">
-              <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
-                <tr>
-                  <th class="py-2.5 px-3 font-bold">חנות</th>
-                  <th class="py-2.5 px-3 font-bold">מחיר + משלוח</th>
-                  <th class="py-2.5 px-3 font-bold">אספקה</th>
-                  <th class="py-2.5 px-3 font-bold">דירוג</th>
-                  <th class="py-2.5 px-3 font-bold">אחריות</th>
-                  <th class="py-2.5 px-3 font-bold">כדאיות</th>
-                  <th class="py-2.5 px-3 font-bold">קישור</th>
-                </tr>
-              </thead>
-              <tbody id="modalTableBody" class="divide-y divide-slate-100"></tbody>
-            </table>
           </div>
         </div>
       </div>
@@ -369,104 +411,234 @@
   </div>
 
   <script>
-    const CATEGORIES = [
+    const STORE_CATEGORIES = [
       { id: 'all', label: 'הכל' },
+      { id: 'compare', label: 'השוואה וקניונים' },
       { id: 'tech', label: 'טכנולוגיה וגיימינג' },
-      { id: 'home', label: 'בית ומטבח' },
+      { id: 'home', label: 'חשמל ובית' },
+      { id: 'super', label: 'סופר ומזון' },
       { id: 'pharma', label: 'פארם וטיפוח' },
       { id: 'fashion', label: 'אופנה וספורט' },
-      { id: 'super', label: 'סופרמרקט' }
+      { id: 'kids_pets', label: 'ספרים, ילדים וחיות' },
+      { id: 'intl', label: 'חו״ל' }
     ];
 
-    const ISRAELI_SITES = [
-      { name: 'Zap השוואת מחירים', category: 'השוואת מחירים כללית', badge: 'השוואה', color: 'bg-orange-100 text-orange-800', buildUrl: (q) => `https://www.zap.co.il/search.aspx?keyword=${encodeURIComponent(q)}` },
-      { name: 'KSP', category: 'טכנולוגיה, בית וגיימינג', badge: 'מוביל בארץ', color: 'bg-blue-100 text-blue-800', buildUrl: (q) => `https://ksp.co.il/web/cat/search/${encodeURIComponent(q)}` },
-      { name: 'Ivory (אייבורי)', category: 'מחשבים, סלולר וחשמל', badge: 'מוביל בארץ', color: 'bg-indigo-100 text-indigo-800', buildUrl: (q) => `https://www.ivory.co.il/catalog.php?act=cat&q=${encodeURIComponent(q)}` },
-      { name: 'BUG (באג)', category: 'גאדג׳טים וגיימינג', badge: 'רשת ארצית', color: 'bg-rose-100 text-rose-800', buildUrl: (q) => `https://www.bug.co.il/search?q=${encodeURIComponent(q)}` },
-      { name: 'Azrieli.com', category: 'קניון אונליין ישראלי', badge: 'כללי', color: 'bg-purple-100 text-purple-800', buildUrl: (q) => `https://www.azrieli.com/search?q=${encodeURIComponent(q)}` },
-      { name: 'Super-Pharm (סופר-פארם)', category: 'פארם, בישום וקוסמטיקה', badge: 'פארם', color: 'bg-sky-100 text-sky-800', buildUrl: (q) => `https://shop.super-pharm.co.il/search?text=${encodeURIComponent(q)}` },
-      { name: 'Shufersal Online (שופרסל)', category: 'סופרמרקט ומוצרי בית', badge: 'סופר', color: 'bg-red-100 text-red-800', buildUrl: (q) => `https://www.shufersal.co.il/online/he/search?text=${encodeURIComponent(q)}` },
-      { name: 'Terminal X', category: 'אופנה, נעליים וספורט', badge: 'אופנה', color: 'bg-slate-200 text-slate-800', buildUrl: (q) => `https://www.terminalx.com/catalogsearch/result/?q=${encodeURIComponent(q)}` },
-      { name: 'Amazon (משלוח לישראל)', category: 'בינלאומי / יבוא אישי', badge: 'חו״ל', color: 'bg-amber-100 text-amber-800', buildUrl: (q) => `https://www.amazon.com/s?k=${encodeURIComponent(q)}` },
-      { name: 'AliExpress', category: 'אביזרים ומוצרים בזול', badge: 'חו״ל', color: 'bg-orange-100 text-orange-800', buildUrl: (q) => `https://www.aliexpress.com/wholesale?SearchText=${encodeURIComponent(q)}` }
+    // 160+ חנויות מובילות בישראל ובעולם עם קישורי חיפוש ישירים
+    const RAW_STORES = [
+      // השוואה וקניונים (15)
+      ['Zap השוואת מחירים', 'compare', 'השוואת מחירים', 'https://www.zap.co.il/search.aspx?keyword={q}'],
+      ['Kamale (קאמלה)', 'compare', 'השוואת מחירים', 'https://www.kamale.co.il/search?q={q}'],
+      ['Ret.co.il', 'compare', 'השוואת אלקטרוניקה', 'https://www.ret.co.il/search?q={q}'],
+      ['Azrieli.com', 'compare', 'קניון אונליין', 'https://www.azrieli.com/search?q={q}'],
+      ['וואלה! שופס', 'compare', 'קניון אונליין', 'https://www.wallashops.co.il/search?q={q}'],
+      ['לאסטפרייס (LastPrice)', 'compare', 'חשמל וכללי', 'https://www.lastprice.co.il/search?q={q}'],
+      ['אולסייל (Olsale)', 'compare', 'חשמל ובית', 'https://www.olsale.co.il/search?q={q}'],
+      ['גרו (Groo)', 'compare', 'דילים וקופונים', 'https://www.groo.co.il/search/?q={q}'],
+      ['ביג דיל (BigDeal)', 'compare', 'דילים', 'https://www.bigdeal.co.il/Search.aspx?q={q}'],
+      ['הייטקזון (HTZone)', 'compare', 'מועדון צרכנות', 'https://www.htzone.co.il/search?q={q}'],
+      ['P1000', 'compare', 'קניות אונליין', 'https://www.p1000.co.il/search?q={q}'],
+      ['BuyTheWay', 'compare', 'מבצעים', 'https://www.buytheway.co.il/search?q={q}'],
+      ['שופינג ישראל', 'compare', 'כללי', 'https://www.google.com/search?q=site:co.il+{q}+מחיר'],
+      ['Yad2 (יד2)', 'compare', 'יד שנייה וחדש', 'https://www.yad2.co.il/products/all?info={q}'],
+      ['Google Shopping IL', 'compare', 'חיפוש קניות', 'https://www.google.com/search?tbm=shop&q={q}'],
+
+      // טכנולוגיה, מחשבים, סלולר וגיימינג (36)
+      ['KSP', 'tech', 'טכנולוגיה וכללי', 'https://ksp.co.il/web/cat/search/{q}'],
+      ['Ivory (אייבורי)', 'tech', 'מחשבים וסלולר', 'https://www.ivory.co.il/catalog.php?act=cat&q={q}'],
+      ['BUG (באג)', 'tech', 'גאדג׳טים וגיימינג', 'https://www.bug.co.il/search?q={q}'],
+      ['TMS', 'tech', 'חומרה וגיימינג', 'https://www.tms.co.il/index.php?route=product/search&search={q}'],
+      ['פלונטר (Plonter)', 'tech', 'מחשבים וחומרה', 'https://www.plonter.co.il/search.tmpl?word={q}'],
+      ['Wellcom (וולקום)', 'tech', 'מחשבים', 'https://www.wellcom.co.il/index.php?route=product/search&search={q}'],
+      ['StartPC', 'tech', 'מחשבי גיימינג', 'https://www.startpc.co.il/search?q={q}'],
+      ['R.S.M מחשבים', 'tech', 'חומרה וציוד', 'https://www.rsm.co.il/search?q={q}'],
+      ['ZigZag2000', 'tech', 'מחשבים', 'https://www.zigzag2000.co.il/catalogsearch/result/?q={q}'],
+      ['iDigital', 'tech', 'מוצרי Apple', 'https://www.idigital.co.il/search?q={q}'],
+      ['iStore', 'tech', 'מוצרי Apple', 'https://www.istoreil.co.il/catalogsearch/result/?q={q}'],
+      ['GoMobile', 'tech', 'סלולר ואביזרים', 'https://www.gomobile.co.il/search?q={q}'],
+      ['דינמיקה (Dynamica)', 'tech', 'סלולר', 'https://www.dynamica.co.il/search?q={q}'],
+      ['BestMobile', 'tech', 'סלולר וטאבלטים', 'https://www.bestmobile.co.il/search?q={q}'],
+      ['MDK', 'tech', 'צילום וסלולר', 'https://www.mdk.co.il/search?q={q}'],
+      ['ארליך (Erlich)', 'tech', 'צילום ווידאו', 'https://www.erlich.co.il/search?q={q}'],
+      ['Camera.co.il', 'tech', 'מצלמות', 'https://www.camera.co.il/search?q={q}'],
+      ['יוגנד (Jugend)', 'tech', 'צילום מקצועי', 'https://www.jugend.co.il/search?q={q}'],
+      ['קרביץ (Kravitz)', 'tech', 'ציוד משרדי ומחשבים', 'https://www.kravitz.co.il/catalogsearch/result/?q={q}'],
+      ['אופיס דיפו (Office Depot)', 'tech', 'משרד ומחשבים', 'https://www.officedepot.co.il/catalogsearch/result/?q={q}'],
+      ['אייבורי מובייל', 'tech', 'סלולר', 'https://www.ivory.co.il/catalog.php?act=cat&q={q}'],
+      ['Hot Mobile', 'tech', 'סלולר', 'https://www.hotmobile.co.il/search?q={q}'],
+      ['פרטנר (Partner)', 'tech', 'סלולר וטכנולוגיה', 'https://www.partner.co.il/search?q={q}'],
+      ['פלאפון (Pelephone)', 'tech', 'סלולר', 'https://www.pelephone.co.il/digitalsite/heb/search/?q={q}'],
+      ['סלקום (Cellcom)', 'tech', 'סלולר', 'https://cellcom.co.il/search?q={q}'],
+      ['VGS', 'tech', 'קונסולות וגיימינג', 'https://www.vgs.co.il/search?q={q}'],
+      ['Dominator', 'tech', 'גיימינג', 'https://www.dominator.co.il/search?q={q}'],
+      ['GamerZone', 'tech', 'ציוד גיימינג', 'https://www.gamerzone.co.il/search?q={q}'],
+      ['Enosh (אנוש)', 'tech', 'גיימינג וקונסולות', 'https://www.enosh.co.il/search?q={q}'],
+      ['PC365', 'tech', 'מחשבים ניידים', 'https://www.pc365.co.il/search?q={q}'],
+      ['All4Tech', 'tech', 'טכנולוגיה', 'https://www.all4tech.co.il/search?q={q}'],
+      ['2Click', 'tech', 'אביזרי מחשב', 'https://www.2click.co.il/search?q={q}'],
+      ['באלי.נט', 'tech', 'גאדג׳טים', 'https://www.google.com/search?q={q}+ksp+OR+ivory'],
+      ['אודיו קלאב', 'tech', 'סאונד ואודיו', 'https://www.audioclub.co.il/search?q={q}'],
+      ['קילומבו (Kilombo)', 'tech', 'ציוד סאונד ואולפן', 'https://www.kilombo.co.il/search?q={q}'],
+      ['חלילית', 'tech', 'כלי נגינה וסאונד', 'https://www.halilit.com/search?q={q}'],
+
+      // מוצרי חשמל, ריהוט ובית (30)
+      ['מחסני חשמל', 'home', 'מוצרי חשמל', 'https://www.payngo.co.il/catalogsearch/result/?q={q}'],
+      ['א.ל.מ (ALM)', 'home', 'מוצרי חשמל', 'https://www.alm.co.il/catalogsearch/result/?q={q}'],
+      ['שקם אלקטריק', 'home', 'מוצרי חשמל', 'https://www.shekem-electric.co.il/catalogsearch/result/?q={q}'],
+      ['טרקלין חשמל', 'home', 'מוצרי חשמל', 'https://www.traklin.co.il/search?q={q}'],
+      ['אבי סופר', 'home', 'מוצרי חשמל', 'https://www.avisofershop.co.il/search?q={q}'],
+      ['עולם הקולנוע', 'home', 'חשמל וטלוויזיות', 'https://www.cwc.co.il/search?q={q}'],
+      ['ניופאן (Newpan)', 'home', 'יבואן חשמל', 'https://www.newpan.co.il/search?q={q}'],
+      ['אלקטרה (Electra)', 'home', 'מיזוג וחשמל', 'https://www.electra-consumer.co.il/search?q={q}'],
+      ['תדיראן (Tadiran)', 'home', 'מיזוג אוויר', 'https://www.tadiran-group.co.il/search?q={q}'],
+      ['שריג אלקטריק (Ninja)', 'home', 'נינג׳ה וכלי מטבח', 'https://www.sarig.com/search?q={q}'],
+      ['הום סנטר (Home Center)', 'home', 'בית, כלי עבודה וריהוט', 'https://www.homecenter.co.il/search?q={q}'],
+      ['אייס (ACE)', 'home', 'בית וכלי עבודה', 'https://www.ace.co.il/catalogsearch/result/?q={q}'],
+      ['איקאה ישראל (IKEA)', 'home', 'ריהוט ועיצוב הבית', 'https://www.ikea.com/il/he/search/?q={q}'],
+      ['גולף אנד קו (Golf & Co)', 'home', 'טקסטיל וכלי בית', 'https://www.golfco.co.il/catalogsearch/result/?q={q}'],
+      ['פוקס הום (FOX HOME)', 'home', 'כלי בית ואירוח', 'https://www.foxhome.co.il/search?q={q}'],
+      ['ורדינון', 'home', 'מצעים וטקסטיל', 'https://www.vardinon.co.il/catalogsearch/result/?q={q}'],
+      ['נעמן', 'home', 'כלי מטבח', 'https://www.naamanp.co.il/catalogsearch/result/?q={q}'],
+      ['סולתם (Soltam)', 'home', 'סירים וכלי בישול', 'https://www.soltam.co.il/search?q={q}'],
+      ['ארקוס (Arcosteel)', 'home', 'כלי מטבח', 'https://www.arcosteel-kitchen.co.il/search?q={q}'],
+      ['Cook & Bake', 'home', 'אפייה ומטבח', 'https://www.cookandbake.co.il/search?q={q}'],
+      ['כתר (Keter)', 'home', 'אחסון וגינה', 'https://www.keter.com/he-il/search?q={q}'],
+      ['ביתילי (Betili)', 'home', 'ריהוט', 'https://www.betili.com/search?q={q}'],
+      ['IDdesign', 'home', 'ריהוט ועיצוב', 'https://www.iddesign.co.il/search?q={q}'],
+      ['שומרת הזורע', 'home', 'ריהוט', 'https://www.shw.co.il/search?q={q}'],
+      ['ד״ר גב (Dr. Gav)', 'home', 'כסאות גיימינג ומזרנים', 'https://www.dr-gav.co.il/search?q={q}'],
+      ['עמינח', 'home', 'מזרנים ושינה', 'https://www.aminach.co.il/search?q={q}'],
+      ['זארה הום (Zara Home)', 'home', 'עיצוב הבית', 'https://www.zarahome.com/il/search.html?query={q}'],
+      ['ליפסקי', 'home', 'אביזרים לבית', 'https://www.lipski.co.il/search?q={q}'],
+      ['בראשית כלי עבודה', 'home', 'כלי עבודה', 'https://www.google.com/search?q={q}+כלי+עבודה+מחיר'],
+      ['ל.כ. כלי עבודה', 'home', 'כלי עבודה מקצועיים', 'https://www.lkltd.co.il/search?q={q}'],
+
+      // סופרמרקט, מזון ומשקאות (21)
+      ['שופרסל אונליין', 'super', 'סופרמרקט', 'https://www.shufersal.co.il/online/he/search?text={q}'],
+      ['רמי לוי אונליין', 'super', 'סופרמרקט מוזל', 'https://www.rami-levy.co.il/he/online/search?q={q}'],
+      ['יוחננוף', 'super', 'סופרמרקט', 'https://yochananof.co.il/search?q={q}'],
+      ['ויקטורי (Victory)', 'super', 'סופרמרקט', 'https://www.victoryonline.co.il/search?q={q}'],
+      ['חצי חינם', 'super', 'סופרמרקט', 'https://shop.hazi-hinam.co.il/search?q={q}'],
+      ['קרפור ישראל (Carrefour)', 'super', 'סופרמרקט', 'https://www.carrefour.co.il/search?q={q}'],
+      ['טיב טעם', 'super', 'מזון ויין', 'https://www.tivtaam.co.il/search?q={q}'],
+      ['קשת טעמים', 'super', 'מזון ומעדנייה', 'https://www.keshet-teamim.co.il/search?q={q}'],
+      ['מחסני השוק', 'super', 'סופרמרקט', 'https://www.mck.co.il/search?q={q}'],
+      ['AM:PM', 'super', 'מינימרקט 24/7', 'https://www.ampm.co.il/search?q={q}'],
+      ['Wolt Market', 'super', 'משלוח מהיר', 'https://wolt.com/he/isr/tel-aviv/search?q={q}'],
+      ['כרמלה (Carmella)', 'super', 'פירות, ירקות ומעדנים', 'https://www.carmella.co.il/search?q={q}'],
+      ['נספרסו ישראל', 'super', 'קפה ומכונות', 'https://www.nespresso.com/il/he/search?q={q}'],
+      ['קפה עלית', 'super', 'קפה', 'https://www.elite-coffee.co.il/search?q={q}'],
+      ['לנדוור קפה', 'super', 'קפה', 'https://www.landwer.co.il/search?q={q}'],
+      ['פאנקו (Paneco)', 'super', 'יין ואלכוהול', 'https://www.paneco.co.il/catalogsearch/result/?q={q}'],
+      ['יין בעיר', 'super', 'יין ואלכוהול', 'https://www.yayinbair.co.il/search?q={q}'],
+      ['בנא משקאות', 'super', 'אלכוהול ומשקאות', 'https://www.banamashkaot.co.il/search?q={q}'],
+      ['ניצת הדובדבן', 'super', 'טבע ובריאות', 'https://www.nizat.com/search?q={q}'],
+      ['אניס (Anise)', 'super', 'מזון בריאות', 'https://www.anise.co.il/search?q={q}'],
+      ['שוק האיכרים', 'super', 'תוצרת טרייה', 'https://www.google.com/search?q={q}+סופרמרקט+מחיר'],
+
+      // פארם, בישום, קוסמטיקה ובריאות (20)
+      ['סופר-פארם אונליין', 'pharma', 'פארם וטיפוח', 'https://shop.super-pharm.co.il/search?text={q}'],
+      ['Be פארם', 'pharma', 'פארם וקוסמטיקה', 'https://www.bestore.co.il/online/he/search?text={q}'],
+      ['גוד פארם (Good Pharm)', 'pharma', 'פארם מוזל', 'https://www.goodpharm.co.il/search?q={q}'],
+      ['אפריל (April)', 'pharma', 'בשמים וקוסמטיקה', 'https://www.april.co.il/catalogsearch/result/?q={q}'],
+      ['גילטי (Guilty)', 'pharma', 'איפור וטיפוח', 'https://www.guilty.co.il/search?q={q}'],
+      ['דיל קוסמטיקס', 'pharma', 'טיפוח ובשמים', 'https://www.dealcosmetics.co.il/search?q={q}'],
+      ['OH!GLOW', 'pharma', 'טיפוח', 'https://www.ohglow.co.il/search?q={q}'],
+      ['ללין (Laline)', 'pharma', 'טיפוח גוף', 'https://www.laline.co.il/catalogsearch/result/?q={q}'],
+      ['סבון (SABON)', 'pharma', 'טיפוח גוף', 'https://www.sabon.co.il/search?q={q}'],
+      ['מאק (MAC Israel)', 'pharma', 'איפור', 'https://www.maccosmetics.co.il/search?q={q}'],
+      ['איל מקיאז׳', 'pharma', 'איפור', 'https://www.ilmakiage.co.il/search?q={q}'],
+      ['בובי בראון ישראל', 'pharma', 'איפור וטיפוח', 'https://www.bobbibrown.co.il/search?q={q}'],
+      ['קליניק ישראל', 'pharma', 'טיפוח', 'https://www.clinique.co.il/search?q={q}'],
+      ['אסתי לאודר ישראל', 'pharma', 'טיפוח יוקרה', 'https://www.esteelauder.co.il/search?q={q}'],
+      ['ד״ר פישר', 'pharma', 'בריאות ועור', 'https://www.dr-fischer.co.il/search?q={q}'],
+      ['סבוקלם', 'pharma', 'עור רגיש', 'https://www.sebocalm.co.il/search?q={q}'],
+      ['לאוקסיטן ישראל', 'pharma', 'טיפוח', 'https://il.loccitane.com/search?q={q}'],
+      ['מדי פארם (Medi-Link)', 'pharma', 'פארם', 'https://www.medi-link.co.il/search?q={q}'],
+      ['טבע קסטל', 'pharma', 'תוספי תזונה', 'https://www.tevacastel.co.il/search?q={q}'],
+      ['אלטמן', 'pharma', 'ויטמינים ותוספים', 'https://www.altman.co.il/search?q={q}'],
+
+      // אופנה, נעליים וספורט (26)
+      ['Terminal X', 'fashion', 'אופנה ומותגים', 'https://www.terminalx.com/catalogsearch/result/?q={q}'],
+      ['פקטורי 54 (Factory 54)', 'fashion', 'מותגי יוקרה', 'https://www.factory54.co.il/search?q={q}'],
+      ['קסטרו (Castro)', 'fashion', 'אופנה', 'https://www.castro.com/search?q={q}'],
+      ['רנואר (Renuar)', 'fashion', 'אופנה', 'https://www.renuar.co.il/search?q={q}'],
+      ['פוקס (FOX)', 'fashion', 'בייסיק ומשפחה', 'https://www.fox.co.il/search?q={q}'],
+      ['דלתא (Delta)', 'fashion', 'הלבשה תחתונה ופנאי', 'https://www.delta.co.il/search?q={q}'],
+      ['הודיס (Hoodies)', 'fashion', 'קז׳ואל', 'https://www.hoodies.co.il/search?q={q}'],
+      ['אורבניקה (Urbanica)', 'fashion', 'אופנה מוזלת', 'https://www.urbanica-wh.com/search?q={q}'],
+      ['עדיקה (Adika)', 'fashion', 'אופנה', 'https://www.adikastyle.com/search?q={q}'],
+      ['זארה ישראל (Zara)', 'fashion', 'אופנה', 'https://www.zara.com/il/he/search?searchTerm={q}'],
+      ['ברשקה ישראל', 'fashion', 'אופנת צעירים', 'https://www.bershka.com/il/search.html?q={q}'],
+      ['פול אנד בר ישראל', 'fashion', 'קז׳ואל', 'https://www.pullandbear.com/il/search.html?q={q}'],
+      ['מנגו ישראל (Mango)', 'fashion', 'אופנה', 'https://shop.mango.com/il/search?kw={q}'],
+      ['אמריקן איגל ישראל', 'fashion', 'ג׳ינסים וקז׳ואל', 'https://www.americaneagle.co.il/search?q={q}'],
+      ['גולף (Golf)', 'fashion', 'אופנה', 'https://www.golf-il.co.il/search?q={q}'],
+      ['נייקי ישראל (Nike)', 'fashion', 'ספורט ונעליים', 'https://www.nike.com/il/w?q={q}'],
+      ['אדידס ישראל (Adidas)', 'fashion', 'ספורט ונעליים', 'https://www.adidas.co.il/search?q={q}'],
+      ['מגה ספורט', 'fashion', 'ספורט וכושר', 'https://www.megasport.co.il/search?q={q}'],
+      ['דקטלון ישראל (Decathlon)', 'fashion', 'ציוד ספורט וטיולים', 'https://www.decathlon.co.il/he/search?Ntt={q}'],
+      ['פוט לוקר ישראל (Foot Locker)', 'fashion', 'סניקרס', 'https://www.footlocker.co.il/search?q={q}'],
+      ['ווישוז (WeShoes)', 'fashion', 'נעליים ומותגים', 'https://www.weshoes.co.il/search?q={q}'],
+      ['שופרא (Shofera)', 'fashion', 'נעלי מעצבים', 'https://www.shofera.co.il/search?q={q}'],
+      ['למטייל', 'fashion', 'טיולים ומחנאות', 'https://www.lametayel.co.il/search?q={q}'],
+      ['ריקושט', 'fashion', 'חיילים וטיולים', 'https://www.rikushet.co.il/search?q={q}'],
+      ['אלו יוגה (Alo Yoga)', 'fashion', 'ספורט ויוגה', 'https://www.aloyoga.com/search?q={q}'],
+      ['סטורי (Story)', 'fashion', 'מותגי אופנה', 'https://www.storyonline.co.il/search?q={q}'],
+
+      // ספרים, תינוקות, צעצועים ובעלי חיים (15)
+      ['סטימצקי', 'kids_pets', 'ספרים ומשחקים', 'https://www.steimatzky.co.il/catalogsearch/result/?q={q}'],
+      ['צומת ספרים', 'kids_pets', 'ספרים ומשחקים', 'https://www.booknet.co.il/search?q={q}'],
+      ['שילב', 'kids_pets', 'תינוקות וילדים', 'https://www.shilav.co.il/search?q={q}'],
+      ['מוצצים', 'kids_pets', 'ציוד תינוקות', 'https://www.motsesim.co.il/search?q={q}'],
+      ['טויס אר אס', 'kids_pets', 'צעצועים', 'https://www.toysrus.co.il/search?q={q}'],
+      ['כפר השעשועים', 'kids_pets', 'צעצועים ויצירה', 'https://www.kfar.co.il/search?q={q}'],
+      ['עידן 2000', 'kids_pets', 'צעצועים', 'https://www.idan2000.co.il/search?q={q}'],
+      ['לגו ישראל (LEGO)', 'kids_pets', 'ערכות לגו', 'https://www.legostore.co.il/search?q={q}'],
+      ['אניפט (Anipet)', 'kids_pets', 'מזון וציוד לחיות', 'https://www.anipet.co.il/search?q={q}'],
+      ['זולו (Zolo)', 'kids_pets', 'חיות מחמד', 'https://www.zolo.co.il/search?q={q}'],
+      ['פט-ביי (PetBuy)', 'kids_pets', 'חיות מחמד', 'https://www.petbuy.co.il/search?q={q}'],
+      ['ג׳ונגל (Jungle)', 'kids_pets', 'חיות מחמד', 'https://www.jungle.co.il/search?q={q}'],
+      ['פט-פוינט', 'kids_pets', 'חיות מחמד', 'https://www.petpoint.co.il/search?q={q}'],
+      ['הפיראט האדום', 'kids_pets', 'צעצועים', 'https://www.pirat.co.il/search?q={q}'],
+      ['בייבי סטאר', 'kids_pets', 'עגלות ותינוקות', 'https://www.baby-star.co.il/search?q={q}'],
+
+      // חו"ל ומשלוח לישראל (16)
+      ['Amazon (משלוח לישראל)', 'intl', 'יבוא אישי', 'https://www.amazon.com/s?k={q}'],
+      ['Amazon UK', 'intl', 'אירופה / אנגליה', 'https://www.amazon.co.uk/s?k={q}'],
+      ['Amazon Germany', 'intl', 'מתאים לחשמל בארץ', 'https://www.amazon.de/s?k={q}'],
+      ['AliExpress', 'intl', 'זול מסין', 'https://www.aliexpress.com/wholesale?SearchText={q}'],
+      ['eBay', 'intl', 'חדש ומשומש', 'https://www.ebay.com/sch/i.html?_nkw={q}'],
+      ['Temu', 'intl', 'דילים מסין', 'https://www.temu.com/search_result.html?search_key={q}'],
+      ['Shein', 'intl', 'אופנה ובית', 'https://www.shein.com/pdsearch/{q}/'],
+      ['iHerb', 'intl', 'ויטמינים ופארם', 'https://il.iherb.com/search?kw={q}'],
+      ['ASOS', 'intl', 'אופנה מאנגליה', 'https://www.asos.com/search/?q={q}'],
+      ['Next Israel', 'intl', 'בגדי ילדים ומשפחה', 'https://www.next.co.il/he/search?w={q}'],
+      ['Newegg', 'intl', 'חומרת מחשב', 'https://www.newegg.com/p/pl?d={q}'],
+      ['B&H Photo Video', 'intl', 'צילום ואודיו', 'https://www.bhphotovideo.com/c/search?q={q}'],
+      ['Banggood', 'intl', 'גאדג׳טים', 'https://www.banggood.com/search/{q}.html'],
+      ['Etsy', 'intl', 'עבודת יד ומתנות', 'https://www.etsy.com/search?q={q}'],
+      ['Lookfantastic', 'intl', 'טיפוח ובשמים', 'https://www.lookfantastic.com/elysium.search?search={q}'],
+      ['Strawberrynet', 'intl', 'בישום מוזל', 'https://www.strawberrynet.com/en-il/search/?q={q}']
     ];
 
-    const INITIAL_PRODUCTS = [
+    const ISRAELI_SITES = RAW_STORES.map(([name, cat, desc, tpl]) => ({
+      name,
+      cat,
+      desc,
+      buildUrl: (q) => tpl.replace(/\{q\}/g, encodeURIComponent(q))
+    }));
+
+    const DEMO_PRODUCTS = [
       {
-        id: 'sony-xm5',
-        name: 'אוזניות אלחוטיות Sony WH-1000XM5',
-        category: 'tech',
-        emoji: '🎧',
-        summary: 'ביטול רעשים אקטיבי מוביל, עד 30 שעות סוללה, איכות שיחה גבוהה',
-        offers: [
-          { store: 'KSP', price: 1189, shipping: 0, days: 2, rating: 4.8, reviews: 420, warranty: 12, official: true, url: 'https://ksp.co.il/web/cat/search/WH-1000XM5' },
-          { store: 'Ivory', price: 1199, shipping: 0, days: 2, rating: 4.7, reviews: 310, warranty: 12, official: true, url: 'https://www.ivory.co.il/catalog.php?act=cat&q=WH-1000XM5' },
-          { store: 'Bug', price: 1249, shipping: 29, days: 3, rating: 4.6, reviews: 185, warranty: 12, official: true, url: 'https://www.bug.co.il/search?q=WH-1000XM5' },
-          { store: 'חנות יבוא מקביל (Zap)', price: 1099, shipping: 35, days: 6, rating: 4.1, reviews: 64, warranty: 12, official: false, url: 'https://www.zap.co.il/search.aspx?keyword=WH-1000XM5' },
-          { store: 'Amazon (כולל מיסים)', price: 1140, shipping: 0, days: 9, rating: 4.9, reviews: 3200, warranty: 12, official: true, url: 'https://www.amazon.com/s?k=Sony+WH-1000XM5' }
-        ]
-      },
-      {
-        id: 'ninja-grill',
-        name: 'גריל חשמלי Ninja Foodi AG551 / AG651',
-        category: 'home',
-        emoji: '🥩',
-        summary: 'גריל + אייר פריי ללא עשן, מדחום חכם לבשר, ציפוי קרמי קל לניקוי',
-        offers: [
-          { store: 'KSP', price: 899, shipping: 0, days: 2, rating: 4.8, reviews: 510, warranty: 24, official: true, url: 'https://ksp.co.il/web/cat/search/Ninja%20Foodi' },
-          { store: 'Azrieli.com', price: 929, shipping: 0, days: 3, rating: 4.6, reviews: 210, warranty: 24, official: true, url: 'https://www.azrieli.com/search?q=Ninja%20Grill' },
-          { store: 'שופרסל אונליין', price: 949, shipping: 30, days: 2, rating: 4.5, reviews: 95, warranty: 12, official: true, url: 'https://www.shufersal.co.il/online/he/search?text=Ninja' },
-          { store: 'מחסני חשמל (דרך Zap)', price: 879, shipping: 49, days: 5, rating: 4.3, reviews: 140, warranty: 12, official: false, url: 'https://www.zap.co.il/search.aspx?keyword=Ninja+AG551' }
-        ]
-      },
-      {
-        id: 'ps5-slim',
-        name: 'קונסולת Sony PlayStation 5 Slim (1TB)',
+        id: 'demo-ps5',
+        name: 'PlayStation 5 Slim (דוגמה מקומית)',
         category: 'tech',
         emoji: '🎮',
-        summary: 'גרסת Slim קומפקטית עם כונן SSD 1TB, בקר DualSense ותמיכה ב-4K',
+        summary: 'נתוני הדגמה — חברו שרת חי והריצו חיפוש לקבלת מחירים אמיתיים',
         offers: [
-          { store: 'Ivory', price: 2149, shipping: 0, days: 1, rating: 4.9, reviews: 630, warranty: 24, official: true, url: 'https://www.ivory.co.il/catalog.php?act=cat&q=PlayStation+5' },
-          { store: 'KSP', price: 2159, shipping: 0, days: 2, rating: 4.8, reviews: 780, warranty: 24, official: true, url: 'https://ksp.co.il/web/cat/search/PlayStation%205' },
-          { store: 'Bug', price: 2199, shipping: 0, days: 2, rating: 4.7, reviews: 290, warranty: 24, official: true, url: 'https://www.bug.co.il/search?q=PlayStation+5' },
-          { store: 'דיל יבואן מקביל (Zap)', price: 1999, shipping: 49, days: 7, rating: 4.0, reviews: 52, warranty: 12, official: false, url: 'https://www.zap.co.il/search.aspx?keyword=PlayStation+5+Slim' }
-        ]
-      },
-      {
-        id: 'laroche-spf',
-        name: 'קרם פנים והגנה La Roche-Posay Anthelios UVMune 400',
-        category: 'pharma',
-        emoji: '🧴',
-        summary: 'הגנה גבוהה SPF50+ במרקם קליל, מתאים לעור רגיש ללא תחושת שמנוניות',
-        offers: [
-          { store: 'סופר-פארם אונליין', price: 79, shipping: 29, days: 2, rating: 4.8, reviews: 890, warranty: 0, official: true, url: 'https://shop.super-pharm.co.il/search?text=La+Roche+Posay' },
-          { store: 'KSP (פארם)', price: 69, shipping: 0, days: 2, rating: 4.8, reviews: 440, warranty: 0, official: true, url: 'https://ksp.co.il/web/cat/search/La%20Roche-Posay' },
-          { store: 'Be פארם (שופרסל)', price: 74, shipping: 30, days: 3, rating: 4.6, reviews: 170, warranty: 0, official: true, url: 'https://www.shufersal.co.il/online/he/search?text=La+Roche+Posay' },
-          { store: 'מארז זוגי (Zap)', price: 129, shipping: 19, days: 5, rating: 4.5, reviews: 88, warranty: 0, official: true, url: 'https://www.zap.co.il/search.aspx?keyword=La+Roche+Posay' }
-        ]
-      },
-      {
-        id: 'running-shoes',
-        name: 'נעלי ריצה Nike Pegasus 41',
-        category: 'fashion',
-        emoji: '👟',
-        summary: 'ריפוד ReactX כפול עם שתי יחידות Air Zoom, נוחות מעולה לריצה והליכה',
-        offers: [
-          { store: 'Terminal X', price: 549, shipping: 0, days: 2, rating: 4.8, reviews: 340, warranty: 3, official: true, url: 'https://www.terminalx.com/catalogsearch/result/?q=Pegasus' },
-          { store: 'Azrieli.com', price: 529, shipping: 25, days: 4, rating: 4.5, reviews: 112, warranty: 3, official: true, url: 'https://www.azrieli.com/search?q=Nike+Pegasus' },
-          { store: 'חנות ספורט (Zap)', price: 489, shipping: 35, days: 6, rating: 4.2, reviews: 48, warranty: 3, official: false, url: 'https://www.zap.co.il/search.aspx?keyword=Nike+Pegasus' }
-        ]
-      },
-      {
-        id: 'olive-oil',
-        name: 'שמן זית כתית מעולה 750 מ״ל (מארז 3 יח׳)',
-        category: 'super',
-        emoji: '🫒',
-        summary: 'כבישה קרה ראשונה, חמיצות עד 0.5%, מיוצר בגליל',
-        offers: [
-          { store: 'שופרסל אונליין', price: 114, shipping: 30, days: 1, rating: 4.7, reviews: 520, warranty: 0, official: true, url: 'https://www.shufersal.co.il/online/he/search?text=שמן+זית' },
-          { store: 'KSP (מזון ומבצעים)', price: 99, shipping: 0, days: 2, rating: 4.8, reviews: 230, warranty: 0, official: true, url: 'https://ksp.co.il/web/cat/search/שמן%20זית' },
-          { store: 'סופרמרקט אונליין (Zap)', price: 105, shipping: 25, days: 3, rating: 4.4, reviews: 75, warranty: 0, official: true, url: 'https://www.zap.co.il/search.aspx?keyword=שמן+זית' }
+          { id: 'd1', store: 'Ivory', title: 'PlayStation 5 Slim 1TB', price: 2149, shipping: 0, days: 2, rating: 4.9, reviews: 630, warranty: 24, official: true, isIsraeli: true, url: 'https://www.ivory.co.il/catalog.php?act=cat&q=PlayStation+5' },
+          { id: 'd2', store: 'KSP', title: 'PlayStation 5 Slim 1TB', price: 2159, shipping: 0, days: 2, rating: 4.8, reviews: 780, warranty: 24, official: true, isIsraeli: true, url: 'https://ksp.co.il/web/cat/search/PlayStation%205' },
+          { id: 'd3', store: 'Bug', title: 'PlayStation 5 Slim 1TB', price: 2199, shipping: 0, days: 3, rating: 4.7, reviews: 290, warranty: 24, official: true, isIsraeli: true, url: 'https://www.bug.co.il/search?q=PlayStation+5' }
         ]
       }
     ];
@@ -474,12 +646,14 @@
     let state = {
       activeTab: 'survey',
       query: '',
-      category: 'all',
+      storeFilter: '',
+      storeCat: 'all',
       sort: 'value',
+      regionFilter: 'all',
+      filterOutliers: true,
       weights: { price: 45, rating: 25, speed: 15, trust: 15 },
-      products: [...INITIAL_PRODUCTS],
-      savedIds: [],
-      modalProductId: null,
+      activeProduct: null,
+      savedProducts: [],
       chartInstance: null,
       serverUrl: '',
       serverConnected: false,
@@ -487,15 +661,8 @@
     };
 
     try {
-      const savedRaw = localStorage.getItem('smartshop_saved_ids');
-      if (savedRaw) state.savedIds = JSON.parse(savedRaw);
-      const customRaw = localStorage.getItem('smartshop_custom_products');
-      if (customRaw) {
-        const customList = JSON.parse(customRaw);
-        if (Array.isArray(customList) && customList.length) {
-          state.products = [...customList, ...INITIAL_PRODUCTS];
-        }
-      }
+      const savedRaw = localStorage.getItem('smartshop_saved_list');
+      if (savedRaw) state.savedProducts = JSON.parse(savedRaw);
       const savedServer = localStorage.getItem('smartshop_server_url');
       if (savedServer && savedServer.startsWith('https://')) {
         state.serverUrl = savedServer;
@@ -506,7 +673,6 @@
       if (state.serverUrl && state.serverUrl.startsWith('https://')) {
         return state.serverUrl.replace(/\/+$/, '');
       }
-      // If hosted directly by the user's own Express server (not sandboxed/about:srcdoc)
       if (window.location && window.location.protocol && window.location.protocol.startsWith('http') && window.location.hostname && !window.location.hostname.includes('usercontent') && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
         return '';
       }
@@ -522,6 +688,7 @@
         const data = await res.json();
         state.serverConnected = Boolean(data && data.ok);
         updateServerUI(data.message);
+        renderSurvey();
         return state.serverConnected;
       } catch (e) {
         state.serverConnected = false;
@@ -538,10 +705,11 @@
         dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
         label.textContent = 'שרת חי מחובר';
         banner.className = 'bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex items-start gap-3 text-xs text-emerald-900';
-        banner.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i><div><span class="font-bold">מחובר לשרת חי:</span> ${msg || 'כל חיפוש מביא מחירים חיים מישראל.'}</div>`;
+        banner.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i><div><span class="font-bold">מחובר לשרת חי:</span> ${msg || 'חפשו כל מוצר כדי לקבל את כל החנויות והמחירים האמיתיים.'}</div>`;
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-slate-400';
         label.textContent = 'חיבור שרת חי';
+        state.activeProduct = state.activeProduct || DEMO_PRODUCTS[0];
       }
       lucide.createIcons();
     }
@@ -549,7 +717,20 @@
     async function runLiveSearchIfConnected() {
       const q = state.query.trim();
       const base = getApiBase();
-      if (!q || base === null || !state.serverConnected) return;
+      const errorBox = document.getElementById('liveErrorBox');
+      errorBox.classList.add('hidden');
+
+      if (!q) {
+        showToast('נא להקליד שם מוצר לחיפוש');
+        return;
+      }
+
+      if (base === null || !state.serverConnected) {
+        // מצב לא מחובר: פותח את לשונית כל החנויות עם השאילתה
+        switchTab('launcher');
+        showToast('מחבר לחיפוש ישיר ב-160+ חנויות');
+        return;
+      }
 
       const btn = document.getElementById('btnRunSurvey');
       state.isLoadingLive = true;
@@ -561,13 +742,18 @@
         const res = await fetch(`${base}/api/search?q=${encodeURIComponent(q)}`);
         const data = await res.json();
         if (res.ok && data.products && data.products.length) {
-          state.products = [...data.products, ...state.products.filter(p => !p.isLive)];
-          showToast(`נמצאו ${data.products[0].offers.length} הצעות חיות מהרשת!`);
+          state.activeProduct = data.products[0];
+          switchTab('survey');
+          showToast(`נמצאו ${data.products[0].offers.length} אופציות!`);
         } else {
-          showToast(data.error || 'לא נמצאו תוצאות חיות, מציג נתונים מקומיים');
+          state.activeProduct = { id: 'empty-' + Date.now(), name: q, offers: [], isLive: true };
+          errorBox.innerHTML = `<strong>לא נמצאו תוצאות חיות עבור "${q}":</strong> ${data.error || 'נסו מילת חיפוש באנגלית או דגם מדויק, או פתחו ישירות בלשונית כל החנויות.'}`;
+          errorBox.classList.remove('hidden');
+          renderSurvey();
         }
       } catch (e) {
-        showToast('שגיאה בחיבור לשרת החי');
+        errorBox.innerHTML = `<strong>שגיאה בחיבור לשרת החי:</strong> לא ניתן היה להשלים את הסקר כרגע.`;
+        errorBox.classList.remove('hidden');
       } finally {
         state.isLoadingLive = false;
         btn.disabled = false;
@@ -576,20 +762,40 @@
       }
     }
 
-    function scoreOffers(offers) {
+    function scoreAndSortOffers(offers) {
       if (!offers || !offers.length) return [];
-      const totals = offers.map(o => Number(o.price) + Number(o.shipping));
+
+      // סינון אביזרים זולים מדי (מתחת ל-18% מהמחיר החציוני כאשר החציון מעל 200 ש"ח)
+      let filtered = [...offers];
+      if (state.filterOutliers && filtered.length >= 4) {
+        const sortedPrices = [...filtered].map(o => Number(o.price)).sort((a, b) => a - b);
+        const median = sortedPrices[Math.floor(sortedPrices.length / 2)];
+        if (median > 200) {
+          filtered = filtered.filter(o => Number(o.price) >= median * 0.18);
+        }
+      }
+
+      // סינון ארץ / חו"ל
+      if (state.regionFilter === 'il') {
+        filtered = filtered.filter(o => o.isIsraeli);
+      } else if (state.regionFilter === 'intl') {
+        filtered = filtered.filter(o => !o.isIsraeli);
+      }
+
+      if (!filtered.length) return [];
+
+      const totals = filtered.map(o => Number(o.price) + Number(o.shipping || 0));
       const minTotal = Math.min(...totals);
       const maxTotal = Math.max(...totals);
       const totalSpan = Math.max(1, maxTotal - minTotal);
       const wSum = Math.max(1, state.weights.price + state.weights.rating + state.weights.speed + state.weights.trust);
 
-      return offers.map(o => {
-        const total = Number(o.price) + Number(o.shipping);
+      const scored = filtered.map(o => {
+        const total = Number(o.price) + Number(o.shipping || 0);
         const priceScore = maxTotal === minTotal ? 100 : 100 - ((total - minTotal) / totalSpan) * 45;
-        const ratingScore = Math.min(100, Math.max(20, (Number(o.rating) / 5) * 100));
-        const speedScore = Math.max(40, 100 - (Math.max(0, Number(o.days) - 1) * 7));
-        const trustScore = Math.min(100, (o.official ? 78 : 55) + Math.min(22, Number(o.warranty || 0)));
+        const ratingScore = Math.min(100, Math.max(20, (Number(o.rating || 4.3) / 5) * 100));
+        const speedScore = Math.max(40, 100 - (Math.max(0, Number(o.days || 3) - 1) * 7));
+        const trustScore = o.isIsraeli ? 96 : 68;
 
         const weighted = (
           priceScore * state.weights.price +
@@ -599,33 +805,17 @@
         ) / wSum;
 
         return { ...o, total, valueScore: Math.round(weighted) };
-      }).sort((a, b) => b.valueScore - a.valueScore);
-    }
+      });
 
-    function getEnrichedProducts() {
-      const q = state.query.trim().toLowerCase();
-      return state.products
-        .filter(p => state.category === 'all' || p.category === state.category || p.isLive)
-        .filter(p => {
-          if (!q) return true;
-          return p.name.toLowerCase().includes(q) ||
-                 p.summary.toLowerCase().includes(q) ||
-                 p.offers.some(o => o.store.toLowerCase().includes(q));
-        })
-        .map(p => {
-          const scored = scoreOffers(p.offers);
-          const bestValue = scored[0];
-          const cheapest = [...scored].sort((a, b) => a.total - b.total)[0];
-          const topRated = [...scored].sort((a, b) => b.rating - a.rating)[0];
-          return { ...p, scoredOffers: scored, bestValue, cheapest, topRated };
-        })
-        .sort((a, b) => {
-          if (a.isLive && !b.isLive) return -1;
-          if (!a.isLive && b.isLive) return 1;
-          if (state.sort === 'price_asc') return a.cheapest.total - b.cheapest.total;
-          if (state.sort === 'rating') return b.topRated.rating - a.topRated.rating;
-          return b.bestValue.valueScore - a.bestValue.valueScore;
-        });
+      // מיון לפי הבחירה של המשתמש
+      return scored.sort((a, b) => {
+        if (state.sort === 'price_asc') return a.total - b.total;
+        if (state.sort === 'price_desc') return b.total - a.total;
+        if (state.sort === 'rating') return (b.rating - a.rating) || (b.reviews - a.reviews);
+        if (state.sort === 'il_first') return (b.isIsraeli ? 1 : 0) - (a.isIsraeli ? 1 : 0) || (b.valueScore - a.valueScore);
+        if (state.sort === 'speed') return (a.days - b.days) || (a.total - b.total);
+        return b.valueScore - a.valueScore;
+      });
     }
 
     function showToast(msg) {
@@ -635,232 +825,185 @@
       setTimeout(() => toast.classList.add('hidden'), 2600);
     }
 
-    function saveStateToStorage() {
+    function saveToStorage() {
       try {
-        localStorage.setItem('smartshop_saved_ids', JSON.stringify(state.savedIds));
-        const customOnly = state.products.filter(p => p.isCustom);
-        localStorage.setItem('smartshop_custom_products', JSON.stringify(customOnly));
+        localStorage.setItem('smartshop_saved_list', JSON.stringify(state.savedProducts));
       } catch (e) {}
     }
 
-    function toggleSave(productId) {
-      const idx = state.savedIds.indexOf(productId);
-      if (idx === -1) {
-        state.savedIds.push(productId);
-        showToast('המוצר נשמר ברשימת המעקב שלך');
-      } else {
-        state.savedIds.splice(idx, 1);
-        showToast('המוצר הוסר מהמעקב');
+    function renderSurvey() {
+      const toolbar = document.getElementById('surveyToolbar');
+      const listEl = document.getElementById('allOffersList');
+      const readyEl = document.getElementById('liveReadyPrompt');
+      const emptyEl = document.getElementById('surveyEmpty');
+
+      if (!state.activeProduct) {
+        toolbar.classList.add('hidden');
+        listEl.innerHTML = '';
+        emptyEl.classList.add('hidden');
+        readyEl.classList.remove('hidden');
+        lucide.createIcons();
+        return;
       }
-      saveStateToStorage();
-      renderAll();
-    }
 
-    function getCategoryLabel(catId) {
-      return (CATEGORIES.find(c => c.id === catId) || { label: 'כללי' }).label;
-    }
+      readyEl.classList.add('hidden');
+      const offers = scoreAndSortOffers(state.activeProduct.offers);
 
-    function renderCategories() {
-      const el = document.getElementById('categoryFilters');
-      el.innerHTML = CATEGORIES.map(c => {
-        const active = state.category === c.id;
-        return `<button type="button" data-cat="${c.id}" class="cat-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${active ? 'bg-blue-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}">${c.label}</button>`;
+      toolbar.classList.remove('hidden');
+      document.getElementById('activeProductTitle').textContent = state.activeProduct.name;
+      document.getElementById('activeOffersCount').textContent = `${offers.length} אופציות מוצגות`;
+
+      if (!offers.length) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+
+      const bestValueId = [...offers].sort((a, b) => b.valueScore - a.valueScore)[0]?.id;
+      const cheapestId = [...offers].sort((a, b) => a.total - b.total)[0]?.id;
+      const topRatedId = [...offers].sort((a, b) => b.rating - a.rating)[0]?.id;
+
+      listEl.innerHTML = offers.map((o, idx) => {
+        const isBest = o.id === bestValueId;
+        const isCheapest = o.id === cheapestId;
+        const isTopRated = o.id === topRatedId;
+
+        return `
+          <article class="bg-white rounded-2xl border ${isBest ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-slate-200'} p-4 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-extrabold text-slate-400">#${idx + 1}</span>
+                  <h3 class="text-sm font-extrabold text-slate-900">${o.store}</h3>
+                  ${o.isIsraeli ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">חנות בישראל</span>' : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">חו״ל / כללי</span>'}
+                </div>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 shrink-0">ציון ${o.valueScore}/100</span>
+              </div>
+
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${isBest ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">🏆 הכי משתלם</span>' : ''}
+                ${isCheapest ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">💸 הכי זול</span>' : ''}
+                ${isTopRated ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white">⭐ דירוג שיא</span>' : ''}
+              </div>
+
+              ${o.title ? `<p class="text-xs text-slate-600 line-clamp-2">${o.title}</p>` : ''}
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-end justify-between gap-3">
+              <div>
+                <div class="text-xl font-extrabold text-slate-900">₪${o.total.toLocaleString()}</div>
+                <div class="text-[11px] text-slate-500 flex items-center gap-2 flex-wrap">
+                  <span>★ ${o.rating} (${o.reviews})</span>
+                  <span>• אספקה ~${o.days} ימים</span>
+                </div>
+              </div>
+              <a href="${o.url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl ${isBest ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700'} text-white text-xs font-bold transition whitespace-nowrap">
+                לצפייה בחנות
+              </a>
+            </div>
+          </article>
+        `;
       }).join('');
 
-      el.querySelectorAll('.cat-btn').forEach(btn => {
+      lucide.createIcons();
+    }
+
+    function renderStoreCategories() {
+      const el = document.getElementById('storeCatPills');
+      el.innerHTML = STORE_CATEGORIES.map(c => {
+        const active = state.storeCat === c.id;
+        return `<button type="button" data-scat="${c.id}" class="scat-btn whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition ${active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${c.label}</button>`;
+      }).join('');
+      el.querySelectorAll('.scat-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.category = btn.dataset.cat;
-          renderCategories();
-          renderSurvey();
+          state.storeCat = btn.dataset.scat;
+          renderStoreCategories();
+          renderLauncher();
         });
       });
     }
 
-    function createProductCardHTML(p) {
-      const isSaved = state.savedIds.includes(p.id);
-      const best = p.bestValue;
-      const maxTotal = Math.max(...p.scoredOffers.map(o => o.total));
-      const savings = maxTotal - best.total;
+    function renderLauncher() {
+      const q = state.query.trim() || 'PlayStation 5';
+      document.getElementById('launcherQueryText').textContent = q;
+      document.getElementById('storesCountTab').textContent = ISRAELI_SITES.length;
+      document.getElementById('totalStoresTitle').textContent = `${ISRAELI_SITES.length} חנויות`;
 
-      return `
-        <article class="bg-white rounded-2xl border ${p.isLive ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-slate-200'} p-4 sm:p-5 shadow-xs hover:shadow-md transition space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-start gap-3">
-              <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-2xl shrink-0">${p.emoji || '🛍️'}</div>
-              <div>
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${getCategoryLabel(p.category)}</span>
-                  ${p.isLive ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">נתונים חיים מהרשת</span>' : ''}
-                  ${p.isCustom ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-purple-100 text-purple-700">סקר אישי</span>' : ''}
-                  <span class="text-[11px] font-medium text-slate-400">נבדקו ${p.scoredOffers.length} הצעות</span>
-                </div>
-                <h3 class="text-base font-extrabold text-slate-900 mt-1">${p.name}</h3>
-                <p class="text-xs text-slate-500 mt-0.5">${p.summary}</p>
-              </div>
-            </div>
-            <button type="button" data-save="${p.id}" class="save-btn p-2 rounded-xl border ${isSaved ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-slate-200 text-slate-400 hover:text-slate-700'} transition shrink-0" title="שמור למעקב">
-              <i data-lucide="bookmark" class="w-4 h-4 ${isSaved ? 'fill-current' : ''}"></i>
-            </button>
+      const sf = state.storeFilter.trim().toLowerCase();
+      const list = ISRAELI_SITES.filter(s => {
+        if (state.storeCat !== 'all' && s.cat !== state.storeCat) return false;
+        if (sf && !s.name.toLowerCase().includes(sf) && !s.desc.toLowerCase().includes(sf)) return false;
+        return true;
+      });
+
+      const grid = document.getElementById('launcherGrid');
+      grid.innerHTML = list.map(site => `
+        <a href="${site.buildUrl(q)}" target="_blank" rel="noopener noreferrer" class="group p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:shadow-sm bg-slate-50/50 hover:bg-white transition flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-slate-900 group-hover:text-blue-700 truncate">${site.name}</h3>
+            <p class="text-[11px] text-slate-500 truncate">${site.desc}</p>
           </div>
-
-          <div class="bg-gradient-to-l from-emerald-50 to-teal-50/70 border border-emerald-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold">
-                  <i data-lucide="award" class="w-3 h-3"></i>
-                  הכי טוב ומשתלם: ${best.store}
-                </span>
-                <span class="text-xs font-extrabold text-emerald-800">ציון סקר: ${best.valueScore}/100</span>
-              </div>
-              <div class="text-xs text-emerald-900 flex items-center gap-3 flex-wrap">
-                <span>דירוג: <strong>★ ${best.rating}</strong> (${best.reviews} ביקורות)</span>
-                <span>אספקה: <strong>${best.days} ימים</strong></span>
-                <span>${best.official ? 'יבואן רשמי' : 'יבוא מקביל'}</span>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-              <div class="text-right sm:text-left">
-                <div class="text-xl font-extrabold text-slate-900">₪${best.total.toLocaleString()}</div>
-                <div class="text-[11px] text-emerald-700 font-semibold">${best.shipping === 0 ? 'כולל משלוח חינם' : `כולל ₪${best.shipping} משלוח`} ${savings > 0 ? `• חיסכון עד ₪${savings}` : ''}</div>
-              </div>
-              <a href="${best.url}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition whitespace-nowrap">
-                לחנות
-              </a>
-            </div>
-          </div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-            <div class="flex items-center gap-2 flex-wrap text-xs">
-              ${p.scoredOffers.slice(0, 3).map((o, i) => `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${i === 0 ? 'border-emerald-300 bg-emerald-50/50 text-emerald-900 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-700'}">
-                  <span>${o.store}:</span>
-                  <strong>₪${o.total.toLocaleString()}</strong>
-                  <span class="text-[10px] text-slate-400">(${o.valueScore})</span>
-                </span>
-              `).join('')}
-            </div>
-            <button type="button" data-detail="${p.id}" class="detail-btn text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 self-start sm:self-auto shrink-0">
-              <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
-              גרף וסקר מלא (${p.scoredOffers.length} הצעות)
-            </button>
-          </div>
-        </article>
-      `;
-    }
-
-    function renderSurvey() {
-      const list = getEnrichedProducts();
-      const container = document.getElementById('surveyResults');
-      const empty = document.getElementById('surveyEmpty');
-
-      if (!list.length) {
-        container.innerHTML = '';
-        empty.classList.remove('hidden');
-      } else {
-        empty.classList.add('hidden');
-        container.innerHTML = list.map(createProductCardHTML).join('');
-        attachCardHandlers(container);
-      }
+          <span class="inline-flex items-center gap-1 text-xs font-bold text-blue-600 shrink-0">
+            חפש
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </span>
+        </a>
+      `).join('');
       lucide.createIcons();
     }
 
     function renderSaved() {
-      const allSaved = state.products
-        .filter(p => state.savedIds.includes(p.id))
-        .map(p => {
-          const scored = scoreOffers(p.offers);
-          return { ...p, scoredOffers: scored, bestValue: scored[0], cheapest: scored[0], topRated: scored[0] };
-        });
-
-      document.getElementById('savedBadge').textContent = state.savedIds.length;
+      document.getElementById('savedBadge').textContent = state.savedProducts.length;
       const listEl = document.getElementById('savedList');
       const emptyEl = document.getElementById('savedEmpty');
       const clearBtn = document.getElementById('btnClearSaved');
 
-      if (!allSaved.length) {
+      if (!state.savedProducts.length) {
         listEl.innerHTML = '';
         emptyEl.classList.remove('hidden');
         clearBtn.classList.add('hidden');
       } else {
         emptyEl.classList.add('hidden');
         clearBtn.classList.remove('hidden');
-        listEl.innerHTML = allSaved.map(createProductCardHTML).join('');
-        attachCardHandlers(listEl);
+        listEl.innerHTML = state.savedProducts.map((p, idx) => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">${p.name}</h3>
+              <p class="text-xs text-slate-500">${p.offers.length} אופציות שמורות</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-load-saved="${idx}" class="load-saved-btn px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">פתח סקר</button>
+              <button type="button" data-del-saved="${idx}" class="del-saved-btn px-2.5 py-1.5 rounded-xl bg-slate-100 text-rose-600 text-xs font-bold">הסר</button>
+            </div>
+          </div>
+        `).join('');
+
+        listEl.querySelectorAll('.load-saved-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeProduct = state.savedProducts[Number(btn.dataset.loadSaved)];
+            switchTab('survey');
+          });
+        });
+        listEl.querySelectorAll('.del-saved-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.savedProducts.splice(Number(btn.dataset.delSaved), 1);
+            saveToStorage();
+            renderSaved();
+          });
+        });
       }
       lucide.createIcons();
     }
 
-    function attachCardHandlers(root) {
-      root.querySelectorAll('.save-btn').forEach(btn => {
-        btn.addEventListener('click', () => toggleSave(btn.dataset.save));
-      });
-      root.querySelectorAll('.detail-btn').forEach(btn => {
-        btn.addEventListener('click', () => openDetailModal(btn.dataset.detail));
-      });
-    }
+    function openChartModal() {
+      if (!state.activeProduct) return;
+      const offers = scoreAndSortOffers(state.activeProduct.offers).slice(0, 12);
+      if (!offers.length) return;
 
-    function renderLauncher() {
-      const q = state.query.trim() || 'Sony WH-1000XM5';
-      document.getElementById('launcherQueryText').textContent = q;
-      const grid = document.getElementById('launcherGrid');
-      grid.innerHTML = ISRAELI_SITES.map(site => `
-        <a href="${site.buildUrl(q)}" target="_blank" rel="noopener noreferrer" class="group p-4 rounded-xl border border-slate-200 hover:border-blue-400 hover:shadow-sm bg-slate-50/50 hover:bg-white transition flex flex-col justify-between gap-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900 group-hover:text-blue-700 transition">${site.name}</h3>
-              <p class="text-xs text-slate-500 mt-0.5">${site.category}</p>
-            </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${site.color} shrink-0">${site.badge}</span>
-          </div>
-          <div class="flex items-center justify-between text-xs font-semibold text-blue-600 pt-2 border-t border-slate-100">
-            <span>חפש "${q.length > 20 ? q.slice(0, 20) + '…' : q}"</span>
-            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-          </div>
-        </a>
-      `).join('');
-      lucide.createIcons();
-    }
-
-    function openDetailModal(productId) {
-      const product = getEnrichedProducts().find(p => p.id === productId) ||
-        state.products.filter(p => p.id === productId).map(p => {
-          const scored = scoreOffers(p.offers);
-          return { ...p, scoredOffers: scored, bestValue: scored[0] };
-        })[0];
-
-      if (!product) return;
-      state.modalProductId = productId;
-
-      document.getElementById('modalCat').textContent = getCategoryLabel(product.category);
-      document.getElementById('modalTitle').textContent = product.name;
-
-      const best = product.bestValue;
-      document.getElementById('modalWinnerBox').innerHTML = `
-        <div>
-          <div class="text-xs font-bold text-emerald-700">הבחירה המשתלמת ביותר לפי הגדרות הסקר שלך</div>
-          <div class="text-base font-extrabold text-emerald-950 mt-0.5">${best.store} — ₪${best.total.toLocaleString()}</div>
-          <div class="text-xs text-emerald-800 mt-0.5">ציון כדאיות ${best.valueScore}/100 • אספקה תוך ${best.days} ימים • דירוג ★ ${best.rating}</div>
-        </div>
-        <a href="${best.url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition text-center shrink-0">
-          עבור לחנות
-        </a>
-      `;
-
-      document.getElementById('modalTableBody').innerHTML = product.scoredOffers.map((o, idx) => `
-        <tr class="${idx === 0 ? 'bg-emerald-50/40 font-semibold' : 'hover:bg-slate-50'}">
-          <td class="py-2.5 px-3">${o.store} ${idx === 0 ? '🏆' : ''}</td>
-          <td class="py-2.5 px-3">₪${o.total.toLocaleString()} <span class="text-[10px] text-slate-400">(${o.shipping === 0 ? 'חינם' : '+' + o.shipping})</span></td>
-          <td class="py-2.5 px-3">${o.days} ימים</td>
-          <td class="py-2.5 px-3">★ ${o.rating}</td>
-          <td class="py-2.5 px-3">${o.warranty ? o.warranty + ' חודשים' : '—'}</td>
-          <td class="py-2.5 px-3 font-bold text-blue-700">${o.valueScore}/100</td>
-          <td class="py-2.5 px-3">
-            <a href="${o.url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline font-bold">פתח</a>
-          </td>
-        </tr>
-      `).join('');
-
+      document.getElementById('modalTitle').textContent = state.activeProduct.name;
       document.getElementById('detailModal').classList.remove('hidden');
 
       const ctx = document.getElementById('comparisonChart').getContext('2d');
@@ -868,18 +1011,18 @@
       state.chartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: product.scoredOffers.slice(0, 8).map(o => o.store),
+          labels: offers.map(o => o.store),
           datasets: [
             {
               label: 'מחיר כולל (₪)',
-              data: product.scoredOffers.slice(0, 8).map(o => o.total),
+              data: offers.map(o => o.total),
               backgroundColor: 'rgba(37, 99, 235, 0.75)',
               borderRadius: 6,
               yAxisID: 'y'
             },
             {
               label: 'ציון כדאיות (0-100)',
-              data: product.scoredOffers.slice(0, 8).map(o => o.valueScore),
+              data: offers.map(o => o.valueScore),
               backgroundColor: 'rgba(16, 185, 129, 0.8)',
               borderRadius: 6,
               yAxisID: 'y1'
@@ -889,9 +1032,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'bottom', labels: { font: { family: 'Heebo', size: 11 } } }
-          },
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Heebo', size: 11 } } } },
           scales: {
             y: { type: 'linear', position: 'right', title: { display: true, text: '₪' } },
             y1: { type: 'linear', position: 'left', min: 0, max: 100, grid: { drawOnChartArea: false }, title: { display: true, text: 'ציון' } }
@@ -912,7 +1053,10 @@
         btn.classList.toggle('bg-slate-100', !active);
         btn.classList.toggle('text-slate-700', !active);
       });
-      if (tabId === 'launcher') renderLauncher();
+      if (tabId === 'launcher') {
+        renderStoreCategories();
+        renderLauncher();
+      }
       if (tabId === 'saved') renderSaved();
       if (tabId === 'survey') renderSurvey();
     }
@@ -932,17 +1076,13 @@
         </div>
       `;
       row.querySelector('.remove-row').addEventListener('click', () => {
-        if (container.querySelectorAll('.custom-offer-row').length > 2) {
-          row.remove();
-        } else {
-          showToast('נדרשות לפחות 2 חנויות להשוואה');
-        }
+        if (container.querySelectorAll('.custom-offer-row').length > 2) row.remove();
+        else showToast('נדרשות לפחות 2 חנויות להשוואה');
       });
       container.appendChild(row);
     }
 
     function renderAll() {
-      renderCategories();
       renderSurvey();
       renderLauncher();
       renderSaved();
@@ -957,6 +1097,10 @@
       document.getElementById('btnJumpLauncher').addEventListener('click', () => switchTab('launcher'));
       document.getElementById('btnEmptyToLauncher').addEventListener('click', () => switchTab('launcher'));
       document.getElementById('btnEmptyToCustom').addEventListener('click', () => switchTab('custom'));
+      document.getElementById('btnShowDemos').addEventListener('click', () => {
+        state.activeProduct = DEMO_PRODUCTS[0];
+        renderSurvey();
+      });
 
       const openServerModal = () => {
         document.getElementById('serverUrlInput').value = state.serverUrl || '';
@@ -975,7 +1119,8 @@
         try { localStorage.removeItem('smartshop_server_url'); } catch (e) {}
         document.getElementById('serverModal').classList.add('hidden');
         updateServerUI();
-        showToast('החיבור לשרת הוסר — עובד במצב מקומי');
+        renderAll();
+        showToast('החיבור לשרת הוסר — עובד במצב הדגמה');
       });
 
       document.getElementById('serverConfigForm').addEventListener('submit', async (e) => {
@@ -995,8 +1140,10 @@
         const ok = await checkServerHealth(url);
         if (ok) {
           state.serverUrl = url;
+          state.activeProduct = null;
           try { localStorage.setItem('smartshop_server_url', url); } catch (err) {}
           document.getElementById('serverModal').classList.add('hidden');
+          renderAll();
           showToast('השרת החי מחובר בהצלחה!');
         } else {
           statusEl.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
@@ -1014,7 +1161,6 @@
         state.query = searchInput.value;
         clearBtn.classList.toggle('hidden', !state.query);
         if (state.activeTab === 'launcher') renderLauncher();
-        else renderSurvey();
       });
 
       searchInput.addEventListener('keydown', (e) => {
@@ -1028,18 +1174,13 @@
         searchInput.value = '';
         state.query = '';
         clearBtn.classList.add('hidden');
-        renderAll();
+        document.getElementById('liveErrorBox').classList.add('hidden');
+        renderLauncher();
       });
 
       document.getElementById('btnRunSurvey').addEventListener('click', () => {
         state.query = searchInput.value;
-        if (state.serverConnected) {
-          runLiveSearchIfConnected();
-        } else if (state.activeTab !== 'launcher') {
-          switchTab('survey');
-        } else {
-          renderLauncher();
-        }
+        runLiveSearchIfConnected();
       });
 
       document.querySelectorAll('.quick-query').forEach(btn => {
@@ -1047,13 +1188,48 @@
           searchInput.value = btn.dataset.q;
           state.query = btn.dataset.q;
           clearBtn.classList.remove('hidden');
-          renderAll();
+          runLiveSearchIfConnected();
         });
       });
 
-      document.getElementById('sortSelect').addEventListener('change', (e) => {
-        state.sort = e.target.value;
+      // Multi-sort pills
+      document.querySelectorAll('.sort-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sort = btn.dataset.sort;
+          document.querySelectorAll('.sort-pill').forEach(b => {
+            const active = b.dataset.sort === state.sort;
+            b.className = `sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition ${active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+          });
+          renderSurvey();
+        });
+      });
+
+      document.getElementById('regionFilter').addEventListener('change', (e) => {
+        state.regionFilter = e.target.value;
         renderSurvey();
+      });
+
+      document.getElementById('chkFilterAccessories').addEventListener('change', (e) => {
+        state.filterOutliers = e.target.checked;
+        renderSurvey();
+      });
+
+      document.getElementById('storeFilterInput').addEventListener('input', (e) => {
+        state.storeFilter = e.target.value;
+        renderLauncher();
+      });
+
+      document.getElementById('btnOpenChartModal').addEventListener('click', openChartModal);
+      document.getElementById('btnSaveActiveProduct').addEventListener('click', () => {
+        if (!state.activeProduct) return;
+        if (!state.savedProducts.some(p => p.name === state.activeProduct.name)) {
+          state.savedProducts.unshift(state.activeProduct);
+          saveToStorage();
+          renderSaved();
+          showToast('המוצר נשמר במעקב!');
+        } else {
+          showToast('המוצר כבר שמור אצלך');
+        }
       });
 
       const bindWeight = (id, key, valId) => {
@@ -1062,7 +1238,6 @@
           state.weights[key] = Number(el.value);
           document.getElementById(valId).textContent = el.value + '%';
           renderSurvey();
-          renderSaved();
         });
       };
       bindWeight('wPrice', 'price', 'wPriceVal');
@@ -1084,9 +1259,7 @@
         document.getElementById('detailModal').classList.add('hidden');
       });
       document.getElementById('detailModal').addEventListener('click', (e) => {
-        if (e.target.id === 'detailModal') {
-          document.getElementById('detailModal').classList.add('hidden');
-        }
+        if (e.target.id === 'detailModal') document.getElementById('detailModal').classList.add('hidden');
       });
 
       addCustomOfferRow({ store: 'KSP', price: '', shipping: 0, days: 2, rating: 4.8 });
@@ -1096,16 +1269,17 @@
       document.getElementById('customSurveyForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const name = document.getElementById('cProdName').value.trim();
-        const category = document.getElementById('cProdCat').value;
         const rows = [...document.querySelectorAll('.custom-offer-row')];
-        const offers = rows.map(r => {
+        const offers = rows.map((r, idx) => {
           const store = r.querySelector('.c-store').value.trim();
           const price = Number(r.querySelector('.c-price').value);
           const shipping = Number(r.querySelector('.c-ship').value || 0);
           const days = Number(r.querySelector('.c-days').value || 3);
           const rating = Number(r.querySelector('.c-rating').value || 4.5);
           return {
+            id: `custom-${idx}-${Date.now()}`,
             store,
+            title: name,
             price,
             shipping,
             days,
@@ -1113,6 +1287,7 @@
             reviews: 50,
             warranty: 12,
             official: true,
+            isIsraeli: true,
             url: `https://www.zap.co.il/search.aspx?keyword=${encodeURIComponent(name)}`
           };
         }).filter(o => o.store && o.price > 0);
@@ -1122,35 +1297,25 @@
           return;
         }
 
-        const newProd = {
-          id: 'custom-' + Date.now(),
-          name,
-          category,
-          emoji: '✨',
-          summary: 'סקר מחירים מותאם אישית שהוזן על ידך',
-          isCustom: true,
-          offers
-        };
-
-        state.products.unshift(newProd);
-        saveStateToStorage();
+        state.activeProduct = { id: 'custom-' + Date.now(), name, offers, isCustom: true };
         e.target.reset();
-        state.query = '';
-        searchInput.value = '';
-        state.category = 'all';
         switchTab('survey');
-        showToast('הסקר האישי נוסף וחושב בהצלחה!');
+        showToast('הסקר האישי נוצר!');
       });
 
       document.getElementById('btnClearSaved').addEventListener('click', () => {
-        state.savedIds = [];
-        saveStateToStorage();
-        renderAll();
+        state.savedProducts = [];
+        saveToStorage();
+        renderSaved();
         showToast('רשימת המעקב נוקתה');
       });
 
-      checkServerHealth();
-      renderAll();
+      checkServerHealth().then(connected => {
+        if (!connected && !state.activeProduct) {
+          state.activeProduct = DEMO_PRODUCTS[0];
+        }
+        renderAll();
+      });
     });
   </script>
 </body>

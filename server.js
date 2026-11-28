@@ -11,16 +11,80 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// חילוץ מספר נקי מתוך מחרוזת מחיר (למשל "₪1,189.00" -> 1189)
+const TRUSTED_ISRAELI_STORES = [
+  'ksp', 'ivory', 'אייבורי', 'bug', 'באג', 'zap', 'זאפ', 'azrieli', 'עזריאלי',
+  'shufersal', 'שופרסל', 'super-pharm', 'סופר-פארם', 'terminal x', 'terminalx',
+  'מחסני חשמל', 'payngo', 'א.ל.מ', 'alm', 'שקם אלקטריק', 'טרקלין חשמל',
+  'tms', 'plonter', 'פלונטר', 'wellcom', 'startpc', 'rsm', 'zigzag',
+  'idigital', 'istore', 'gomobile', 'dynamica', 'דינמיקה', 'עולם הקולנוע',
+  'הום סנטר', 'homecenter', 'ace', 'אייס', 'ikea', 'איקאה', 'רמי לוי',
+  'יוחננוף', 'ויקטורי', 'חצי חינם', 'קרפור', 'אושר עד', 'טיב טעם',
+  'קסטרו', 'castro', 'רנואר', 'renuar', 'פוקס', 'fox', 'דלתא', 'delta',
+  'פקטורי 54', 'factory54', 'מגה ספורט', 'megasport', 'דקטלון', 'decathlon',
+  'למטייל', 'ריקושט', 'סטימצקי', 'צומת ספרים', 'שילב', 'מוצצים',
+  'טויס אר אס', 'גוד פארם', 'be פארם', 'אפריל', 'גילטי', 'guilty',
+  'ללין', 'laline', 'sabon', 'וואלה שופס', 'wallashops', 'גרו', 'groo',
+  'הייטקזון', 'htzone', 'lastprice', 'לאסטפרייס', 'אולסייל', 'olsale',
+  'camera', 'ארליך', 'erlich', 'mdk', 'בסט מובייל', 'bestmobile', 'ksp.co.il'
+];
+
+function isTrustedIsraeli(storeName, url) {
+  const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
+  if (hay.includes('.co.il') || hay.includes('.org.il')) return true;
+  return TRUSTED_ISRAELI_STORES.some(k => hay.includes(k));
+}
+
 function parsePrice(raw) {
-  if (typeof raw === 'number') return raw;
+  if (typeof raw === 'number') return Math.round(raw);
   if (!raw) return 0;
-  const cleaned = String(raw).replace(/[^\d.]/g, '');
+  const cleaned = String(raw).replace(/,/g, '').replace(/[^\d.]/g, '');
   const num = parseFloat(cleaned);
   return Number.isFinite(num) ? Math.round(num) : 0;
 }
 
-// בדיקת תקינות השרת
+async function fetchSerpApi(params) {
+  const url = new URL('https://serpapi.com/search.json');
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== '') {
+      url.searchParams.set(k, String(v));
+    }
+  }
+  url.searchParams.set('api_key', SERPAPI_KEY);
+  const response = await fetch(url.toString());
+  const data = await response.json();
+  if (!response.ok || data.error) {
+    throw new Error(data.error || `SerpApi HTTP ${response.status}`);
+  }
+  return data;
+}
+
+function mapShoppingItems(items, query) {
+  return (items || [])
+    .map((item, idx) => {
+      const price = item.extracted_price ? Math.round(item.extracted_price) : parsePrice(item.price);
+      if (!price || price <= 0) return null;
+      const store = item.source || 'חנות אונליין';
+      const url = item.link || item.product_link || `https://www.zap.co.il/search.aspx?keyword=${encodeURIComponent(query)}`;
+      const isIL = isTrustedIsraeli(store, url);
+      return {
+        id: `offer-${idx}-${Date.now()}`,
+        store,
+        title: item.title || query,
+        price,
+        shipping: item.delivery && String(item.delivery).includes('חינם') ? 0 : 0,
+        shippingNote: item.delivery || '',
+        days: isIL ? 2 : 7,
+        rating: item.rating || (isIL ? 4.6 : 4.3),
+        reviews: item.reviews || 20,
+        warranty: isIL ? 12 : 6,
+        official: isIL,
+        isIsraeli: isIL,
+        url
+      };
+    })
+    .filter(Boolean);
+}
+
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
@@ -31,7 +95,6 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// נקודת קצה לחיפוש מוצר ואיסוף הצעות מחיר מחנויות בישראל
 app.get('/api/search', async (req, res) => {
   const query = (req.query.q || '').trim();
   if (!query) {
@@ -40,67 +103,96 @@ app.get('/api/search', async (req, res) => {
 
   if (!SERPAPI_KEY) {
     return res.status(503).json({
-      error: 'לא הוגדר SERPAPI_KEY בקובץ .env',
-      hint: 'הירשם בחינם ב-serpapi.com, הדבק את המפתח בקובץ .env והפעל מחדש את השרת.'
+      error: 'לא הוגדר SERPAPI_KEY בשרת'
     });
   }
 
   try {
-    const url = new URL('https://serpapi.com/search.json');
-    url.searchParams.set('engine', 'google_shopping');
-    url.searchParams.set('q', query);
-    url.searchParams.set('gl', 'il');      // תוצאות מישראל
-    url.searchParams.set('hl', 'iw');      // שפה עברית
-    url.searchParams.set('currency', 'ILS');
-    url.searchParams.set('num', '20');
-    url.searchParams.set('api_key', SERPAPI_KEY);
+    let offers = [];
 
-    const response = await fetch(url.toString());
-    if (!response.ok) {
-      throw new Error(`SerpApi error: ${response.status}`);
+    // ניסיון 1: Google Shopping בישראל (עד 40 תוצאות)
+    try {
+      const shopData = await fetchSerpApi({
+        engine: 'google_shopping',
+        q: query,
+        gl: 'il',
+        hl: 'he',
+        num: 40
+      });
+      const rawShop = [
+        ...(shopData.shopping_results || []),
+        ...(shopData.inline_shopping_results || [])
+      ];
+      offers = mapShoppingItems(rawShop, query);
+    } catch (shopErr) {
+      console.warn('google_shopping fallback:', shopErr.message);
     }
 
-    const data = await response.json();
-    const results = data.shopping_results || [];
+    // ניסיון 2 (Fallback): חיפוש Google רגיל בישראל
+    if (!offers.length) {
+      const webData = await fetchSerpApi({
+        engine: 'google',
+        q: `${query} מחיר`,
+        gl: 'il',
+        hl: 'he',
+        num: 40
+      });
 
-    if (!results.length) {
+      const inlineShop = mapShoppingItems(
+        [...(webData.shopping_results || []), ...(webData.inline_shopping_results || [])],
+        query
+      );
+
+      const organicOffers = (webData.organic_results || [])
+        .map((item, idx) => {
+          const ext = item.rich_snippet && item.rich_snippet.top && item.rich_snippet.top.detected_extensions;
+          const rawPrice = ext && (ext.price || ext.currency);
+          const price = parsePrice(rawPrice);
+          if (!price || price <= 0) return null;
+          let domain = 'חנות ברשת';
+          try {
+            domain = new URL(item.link).hostname.replace(/^www\./, '');
+          } catch (e) {}
+          const isIL = isTrustedIsraeli(domain, item.link);
+          return {
+            id: `org-${idx}-${Date.now()}`,
+            store: domain,
+            title: item.title || query,
+            price,
+            shipping: 0,
+            shippingNote: '',
+            days: isIL ? 2 : 7,
+            rating: (ext && ext.rating) || 4.5,
+            reviews: (ext && ext.reviews) || 15,
+            warranty: 12,
+            official: isIL,
+            isIsraeli: isIL,
+            url: item.link
+          };
+        })
+        .filter(Boolean);
+
+      offers = [...inlineShop, ...organicOffers];
+    }
+
+    if (!offers.length) {
       return res.json({ query, products: [] });
     }
 
-    // קיבוץ הצעות מחנויות שונות עבור החיפוש
-    const offers = results
-      .map((item) => {
-        const price = item.extracted_price ? Math.round(item.extracted_price) : parsePrice(item.price);
-        if (!price) return null;
-        return {
-          store: item.source || 'חנות אונליין',
-          title: item.title || query,
-          price,
-          shipping: item.delivery && item.delivery.includes('חינם') ? 0 : 29,
-          days: 3,
-          rating: item.rating || 4.5,
-          reviews: item.reviews || 25,
-          warranty: 12,
-          official: true,
-          url: item.link || item.product_link || `https://www.zap.co.il/search.aspx?keyword=${encodeURIComponent(query)}`
-        };
-      })
-      .filter(Boolean);
-
     const product = {
       id: 'live-' + Date.now(),
-      name: `תוצאות חיות עבור: ${query}`,
-      category: 'tech',
+      name: query,
+      category: 'all',
       emoji: '🔎',
-      summary: `נמצאו ${offers.length} הצעות מחיר חיות מחנויות ברשת בישראל`,
+      summary: `נמצאו ${offers.length} הצעות מחיר חיות מחנויות ברשת`,
       isLive: true,
       offers
     };
 
-    res.json({ query, products: offers.length ? [product] : [] });
+    res.json({ query, products: [product] });
   } catch (err) {
-    console.error('Search error:', err);
-    res.status(500).json({ error: 'שגיאה במשיכת הנתונים משרת החיפוש' });
+    console.error('Search error:', err.message);
+    res.status(500).json({ error: `שגיאה מ-SerpApi: ${err.message}` });
   }
 });
 

@@ -410,10 +410,19 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+const searchCache = new Map();
+const CACHE_TTL_MS = 15 * 60 * 1000;
+
 app.get('/api/search', async (req, res) => {
   const query = (req.query.q || '').trim();
   if (!query) {
     return res.status(400).json({ error: 'נא לספק מילת חיפוש בפרמטר q' });
+  }
+
+  const cacheKey = query.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached && (Date.now() - cached.ts < CACHE_TTL_MS)) {
+    return res.json(cached.payload);
   }
 
   if (!SERPAPI_KEY) {
@@ -532,7 +541,9 @@ app.get('/api/search', async (req, res) => {
       offers
     };
 
-    res.json({ query, products: [product] });
+    const payload = { query, products: [product] };
+    searchCache.set(cacheKey, { ts: Date.now(), payload });
+    res.json(payload);
   } catch (err) {
     console.error('Search error:', err.message);
     res.status(500).json({ error: `שגיאה מ-SerpApi: ${err.message}` });

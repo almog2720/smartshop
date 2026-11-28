@@ -897,9 +897,27 @@
       `;
 
       bar.querySelectorAll('.spec-filter-select').forEach(sel => {
-        sel.addEventListener('change', (e) => {
+        sel.addEventListener('change', async (e) => {
           state.specFilters[sel.dataset.specKey] = e.target.value;
           renderSurvey();
+          const base = getApiBase();
+          const extra = Object.values(state.specFilters).filter(Boolean).join(' ');
+          if (extra && base !== null && state.serverConnected && state.activeProduct) {
+            const combinedQuery = `${state.activeProduct.name} ${extra}`.trim();
+            try {
+              const res = await fetch(`${base}/api/search?q=${encodeURIComponent(combinedQuery)}`);
+              const data = await res.json();
+              if (res.ok && data.products && data.products.length && data.products[0].offers.length) {
+                const existing = new Set(state.activeProduct.offers.map(o => `${o.store}-${o.price}`));
+                const added = data.products[0].offers.filter(o => !existing.has(`${o.store}-${o.price}`));
+                if (added.length) {
+                  state.activeProduct.offers = [...state.activeProduct.offers, ...added];
+                  showToast(`נמצאו עוד ${added.length} הצעות למפרט שבחרת`);
+                  renderSurvey();
+                }
+              }
+            } catch (err) {}
+          }
         });
       });
 
@@ -919,6 +937,8 @@
           renderSurvey();
         });
       }
+
+
     }
 
     function renderSurvey() {

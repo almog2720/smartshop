@@ -93,6 +93,13 @@ function editDistance1(a, b) {
 }
 
 // בדיקת התאמה מדויקת ברמת מילה שלמה (מונע מ-"x" להתאים ל-"xbox" או "15" ל-"150")
+function stripHebrewPrefix(word) {
+  if (/^[\u0590-\u05FF]{4,}$/.test(word) && /^[הלבומשכ]/.test(word)) {
+    return word.slice(1);
+  }
+  return word;
+}
+
 function titleMatchesAllTokens(title, query) {
   const stopWords = new Set(['של', 'עם', 'ל', 'את', 'על', 'או', 'the', 'for', 'with', 'and', 'in', 'a']);
   const qTokens = (query || '')
@@ -107,12 +114,20 @@ function titleMatchesAllTokens(title, query) {
     .filter(Boolean);
 
   for (const qt of qTokens) {
-    // עבור מספרים או מילים קצרות (עד 3 תווים, כמו X, S, 15, Pro) — התאמת מילה שלמה בלבד!
     if (qt.length <= 3 || /^\d+$/.test(qt)) {
+      // מספרים ומילים קצרות (X, S, 15, Pro) — התאמת מילה שלמה בלבד
       const exactWord = tWords.some(tw => tw === qt);
       if (!exactWord) return false;
+    } else if (/^[\u0590-\u05FF]+$/.test(qt)) {
+      // מילים בעברית — תומך באותיות יחס (לגיימינג, המחשב) וברבים (מחשבים)
+      const qtBase = stripHebrewPrefix(qt);
+      const matched = tWords.some(tw => {
+        const twBase = stripHebrewPrefix(tw);
+        return tw === qt || twBase === qtBase || twBase.startsWith(qtBase.slice(0, Math.max(3, qtBase.length - 1)));
+      });
+      if (!matched) return false;
     } else {
-      // עבור מילים ארוכות (4+ תווים) — התאמה של מילה שלמה או קידומת מילה או שגיאת כתיב קלה
+      // מילים באנגלית (4+ תווים) — מילה שלמה, קידומת, או שגיאת כתיב קלה
       const matched = tWords.some(tw => tw === qt || tw.startsWith(qt) || editDistance1(qt, tw));
       if (!matched) return false;
     }
@@ -386,7 +401,7 @@ app.get('/api/search', async (req, res) => {
         q: query,
         gl: 'il',
         hl: 'he',
-        num: 40
+        num: 100
       });
       const rawShop = [
         ...(shopData.shopping_results || []),
@@ -398,8 +413,9 @@ app.get('/api/search', async (req, res) => {
     }
 
     // 2. השלמה מחיפוש Google ישראל מדויק (במרכאות לביטוי מדויק כשיש מעט תוצאות)
-    if (offers.length < 12) {
-      const exactQuery = query.includes(' ') ? `"${query}" מחיר` : `${query} מחיר`;
+    if (offers.length < 25) {
+      const hasShortModelToken = query.split(/\s+/).some(w => w.length <= 2 || /^\d+$/.test(w));
+      const exactQuery = (hasShortModelToken && query.includes(' ')) ? `"${query}" מחיר` : `${query} מחיר`;
       const webData = await fetchSerpApi({
         engine: 'google',
         q: exactQuery,

@@ -203,6 +203,63 @@ function extractSpecs(title, snippet, delivery, query = '') {
   return { specs, specMap };
 }
 
+// התאמה גמישה למילים (כולל שגיאות כתיב קלות כמו SEIRES -> SERIES)
+function editDistance1(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || a.length < 4 || b.length < 4) return false;
+  let diffs = 0;
+  if (a.length === b.length) {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diffs++;
+    return diffs <= 2; // תופס גם החלפת 2 אותיות כמו seires/series
+  }
+  const [shorter, longer] = a.length < b.length ? [a, b] : [b, a];
+  let i = 0, j = 0;
+  while (i < shorter.length && j < longer.length) {
+    if (shorter[i] !== longer[j]) {
+      if (++diffs > 1) return false;
+      j++;
+    } else {
+      i++; j++;
+    }
+  }
+  return true;
+}
+
+function computeTitleRelevance(title, query) {
+  const stopWords = new Set(['של', 'עם', 'ל', 'את', 'על', 'או', 'the', 'for', 'with', 'and', 'in']);
+  const qTokens = (query || '')
+    .toLowerCase()
+    .split(/[\s\-_/]+/)
+    .filter(w => w.length >= 1 && !stopWords.has(w));
+  if (!qTokens.length) return 1;
+
+  const tLower = (title || '').toLowerCase();
+  const tWords = tLower.split(/[\s\-_/.,()]+/).filter(Boolean);
+
+  let matched = 0;
+  for (const qt of qTokens) {
+    if (tLower.includes(qt)) {
+      matched++;
+    } else if (qt.length >= 4 && tWords.some(tw => editDistance1(qt, tw))) {
+      matched++;
+    }
+  }
+  return matched / qTokens.length;
+}
+
+function filterByRelevance(offers, query) {
+  if (!offers.length) return offers;
+  const scored = offers.map(o => ({
+    ...o,
+    _rel: computeTitleRelevance(o.title, query)
+  }));
+  const maxRel = Math.max(...scored.map(o => o._rel));
+  // אם יש תוצאות שמתאימות לרוב מילות החיפוש, סנן תוצאות חלקיות (כמו "כבל HDMI" כשמחפשים "מפצל HDMI")
+  const threshold = maxRel >= 0.85 ? 0.70 : Math.max(0.5, maxRel * 0.75);
+  const filtered = scored.filter(o => o._rel >= threshold);
+  return filtered.length ? filtered : scored;
+}
+
 function parsePrice(raw) {
   if (typeof raw === 'number') return Math.round(raw);
   if (!raw) return 0;
@@ -405,6 +462,7 @@ app.get('/api/search', async (req, res) => {
       });
     }
 
+    offers = filterByRelevance(offers, query);
     offers = filterPriceOutliers(offers);
 
     if (!offers.length) {

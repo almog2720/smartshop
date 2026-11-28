@@ -108,8 +108,11 @@
       <div class="flex flex-col sm:flex-row gap-2.5">
         <div class="relative flex-1">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="searchInput" type="text" placeholder="חפש כל מוצר שבא לך (אייפון 16, PlayStation 5, מקרר, נייקי, בושם, שולחן גיימינג...)" class="w-full pr-10 pl-10 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 focus:bg-white transition" />
-          <button id="btnClearSearch" type="button" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+          <input id="searchInput" type="text" placeholder="חפש כל מוצר שבא לך (אייפון 16, PlayStation 5, מקרר, נייקי, בושם, שולחן גיימינג...)" class="w-full pr-10 pl-16 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 focus:bg-white transition" />
+          <button id="btnBarcodeScan" type="button" title="סרוק ברקוד במצלמה" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition">
+            <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+          </button>
+          <button id="btnClearSearch" type="button" class="hidden absolute left-9 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
           <div id="autocompleteList" class="hidden absolute right-0 left-0 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-lg z-40 max-h-64 overflow-y-auto divide-y divide-slate-100"></div>
@@ -408,6 +411,57 @@
     </div>
   </div>
 
+  <!-- Floating Compare Bar -->
+  <div id="compareBar" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto sm:right-6 z-40 bg-slate-900 text-white rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-4 max-w-md">
+    <div class="text-xs font-bold">נבחרו <span id="compareCount">0</span> מוצרים להשוואה (עד 3)</div>
+    <div class="flex items-center gap-2">
+      <button id="btnClearCompare" type="button" class="text-xs text-slate-300 hover:text-white">נקה</button>
+      <button id="btnOpenCompare" type="button" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">השווה עכשיו</button>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Compare Modal -->
+  <div id="compareModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">השוואה ראש-בראש</h3>
+        <button id="btnCloseCompareModal" type="button" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="compareTableWrap" class="p-5 overflow-x-auto overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Barcode Scanner Modal -->
+  <div id="barcodeModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="scan-barcode" class="w-4 h-4 text-blue-600"></i>
+          סריקת ברקוד מוצר
+        </h3>
+        <button id="btnCloseBarcodeModal" type="button" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="relative rounded-2xl overflow-hidden bg-slate-900 aspect-video flex items-center justify-center">
+          <video id="barcodeVideo" class="w-full h-full object-cover" autoplay playsinline muted></video>
+          <div id="barcodeFallbackMsg" class="hidden absolute inset-0 bg-slate-900/90 text-white p-4 flex flex-col items-center justify-center text-center gap-2">
+            <i data-lucide="camera-off" class="w-7 h-7 text-slate-400"></i>
+            <p class="font-semibold">סריקת מצלמה אוטומטית זמינה בכרום באנדרואיד או במכשירים תומכים.</p>
+            <p class="text-slate-300">אפשר להקליד ידנית את מספר הברקוד למטה:</p>
+          </div>
+        </div>
+        <form id="manualBarcodeForm" class="flex gap-2">
+          <input id="manualBarcodeInput" type="text" inputmode="numeric" placeholder="או הקלידו מספר ברקוד (למשל 0194253...)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">חפש</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -651,12 +705,17 @@
       chartInstance: null,
       serverUrl: '',
       serverConnected: false,
-      isLoadingLive: false
+      isLoadingLive: false,
+      compareOffers: [],
+      recentQueries: [],
+      barcodeStream: null
     };
 
     try {
       const savedRaw = localStorage.getItem('smartshop_saved_list');
       if (savedRaw) state.savedProducts = JSON.parse(savedRaw);
+      const recentRaw = localStorage.getItem('smartshop_recent_queries');
+      if (recentRaw) state.recentQueries = JSON.parse(recentRaw);
       const savedServer = localStorage.getItem('smartshop_server_url');
       if (savedServer && savedServer.startsWith('https://')) {
         state.serverUrl = savedServer;
@@ -718,6 +777,8 @@
         showToast('נא להקליד שם מוצר לחיפוש');
         return;
       }
+      state.recentQueries = [q, ...state.recentQueries.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+      try { localStorage.setItem('smartshop_recent_queries', JSON.stringify(state.recentQueries)); } catch (e) {}
 
       if (base === null || !state.serverConnected) {
         // מצב לא מחובר: פותח את לשונית כל החנויות עם השאילתה
@@ -845,7 +906,10 @@
       ram: 'זיכרון RAM',
       gpu: 'כרטיס מסך',
       cpu: 'מעבד',
+      brand: 'מותג',
+      edition: 'גרסה',
       screen: 'גודל מסך',
+      panel: 'טכנולוגיה', 
       ports: 'יציאות',
       resolution: 'רזולוציה',
       power: 'הספק',
@@ -1048,15 +1112,80 @@
                   <span>• אספקה ~${o.days} ימים</span>
                 </div>
               </div>
-              <a href="${o.url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl ${isBest ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700'} text-white text-xs font-bold transition whitespace-nowrap">
-                לצפייה בחנות
-              </a>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-cmp="${o.id}" class="cmp-btn px-2.5 py-2 rounded-xl border ${state.compareOffers.some(c => c.id === o.id) ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'} text-xs font-bold transition" title="הוסף להשוואה">
+                  השווה
+                </button>
+                <a href="https://wa.me/?text=${encodeURIComponent(`בדקתי ב-קנה חכם IL: ${o.title || state.activeProduct.name} ב-${o.store} במחיר ₪${o.total.toLocaleString()} — ${o.url}`)}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition" title="שתף בוואטסאפ">
+                  <i data-lucide="share-2" class="w-4 h-4"></i>
+                </a>
+                <a href="${o.url}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl ${isBest ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700'} text-white text-xs font-bold transition whitespace-nowrap">
+                  לחנות
+                </a>
+              </div>
             </div>
           </article>
         `;
       }).join('');
 
+      listEl.querySelectorAll('.cmp-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const offer = offers.find(x => x.id === btn.dataset.cmp);
+          if (!offer) return;
+          const idx = state.compareOffers.findIndex(x => x.id === offer.id);
+          if (idx !== -1) {
+            state.compareOffers.splice(idx, 1);
+          } else {
+            if (state.compareOffers.length >= 3) {
+              showToast('אפשר להשוות עד 3 מוצרים במקביל');
+              return;
+            }
+            state.compareOffers.push(offer);
+          }
+          updateCompareBar();
+          renderSurvey();
+        });
+      });
+
       lucide.createIcons();
+    }
+
+    function updateCompareBar() {
+      const bar = document.getElementById('compareBar');
+      document.getElementById('compareCount').textContent = state.compareOffers.length;
+      bar.classList.toggle('hidden', state.compareOffers.length < 2);
+    }
+
+    function openCompareModal() {
+      if (state.compareOffers.length < 2) return;
+      const items = state.compareOffers;
+      const rows = [
+        ['חנות', items.map(i => `<strong>${i.store}</strong> ${i.isMajorStore ? '🛡️' : ''}`)],
+        ['מחיר', items.map(i => `<span class="text-base font-extrabold text-slate-900">₪${i.total.toLocaleString()}</span>`)],
+        ['ציון כדאיות', items.map(i => `<span class="font-bold text-blue-700">${i.valueScore}/100</span>`)],
+        ['דירוג', items.map(i => `★ ${i.rating} (${i.reviews})`)],
+        ['מפרט שזוהה', items.map(i => (i.specs && i.specs.length) ? i.specs.map(sp => sp.label).join(' • ') : '—')],
+        ['קישור', items.map(i => `<a href="${i.url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-bold hover:underline">לצפייה בחנות</a>`)]
+      ];
+      document.getElementById('compareTableWrap').innerHTML = `
+        <table class="w-full text-xs text-right border border-slate-200 rounded-xl overflow-hidden">
+          <thead class="bg-slate-50 border-b border-slate-200">
+            <tr>
+              <th class="p-3 font-bold text-slate-500">פרמטר</th>
+              ${items.map(i => `<th class="p-3 font-extrabold text-slate-900 max-w-[180px]">${i.title || i.store}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${rows.map(([label, cells]) => `
+              <tr>
+                <td class="p-3 font-bold text-slate-600 bg-slate-50/50">${label}</td>
+                ${cells.map(c => `<td class="p-3">${c}</td>`).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      document.getElementById('compareModal').classList.remove('hidden');
     }
 
     function renderStoreCategories() {
@@ -1116,18 +1245,35 @@
       } else {
         emptyEl.classList.add('hidden');
         clearBtn.classList.remove('hidden');
-        listEl.innerHTML = state.savedProducts.map((p, idx) => `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
+        listEl.innerHTML = state.savedProducts.map((p, idx) => {
+          const minPrice = p.offers.length ? Math.min(...p.offers.map(o => Number(o.price))) : 0;
+          const hitTarget = p.targetPrice && minPrice > 0 && minPrice <= Number(p.targetPrice);
+          return `
+          <div class="bg-white rounded-2xl border ${hitTarget ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200'} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-extrabold text-slate-900">${p.name}</h3>
-              <p class="text-xs text-slate-500">${p.offers.length} אופציות שמורות</p>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm font-extrabold text-slate-900">${p.name}</h3>
+                ${hitTarget ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">🎯 הגיע למחיר היעד!</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-500">${p.offers.length} אופציות שמורות • מחיר נמוך: <strong>₪${minPrice.toLocaleString()}</strong></p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <input type="number" min="0" data-target-idx="${idx}" value="${p.targetPrice || ''}" placeholder="מחיר יעד ₪" class="target-price-input w-28 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-slate-50" />
               <button type="button" data-load-saved="${idx}" class="load-saved-btn px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">פתח סקר</button>
               <button type="button" data-del-saved="${idx}" class="del-saved-btn px-2.5 py-1.5 rounded-xl bg-slate-100 text-rose-600 text-xs font-bold">הסר</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
+
+        listEl.querySelectorAll('.target-price-input').forEach(inp => {
+          inp.addEventListener('change', (e) => {
+            state.savedProducts[Number(inp.dataset.targetIdx)].targetPrice = e.target.value;
+            saveToStorage();
+            renderSaved();
+            showToast('מחיר היעד נשמר');
+          });
+        });
 
         listEl.querySelectorAll('.load-saved-btn').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -1328,7 +1474,8 @@
           acList.innerHTML = '';
           return;
         }
-        const matches = AUTOCOMPLETE_TERMS.filter(t => t.toLowerCase().includes(q)).slice(0, 7);
+        const mergedTerms = [...new Set([...state.recentQueries, ...AUTOCOMPLETE_TERMS])];
+        const matches = mergedTerms.filter(t => t.toLowerCase().includes(q)).slice(0, 7);
         if (!matches.length) {
           acList.classList.add('hidden');
           acList.innerHTML = '';
@@ -1511,6 +1658,84 @@
         saveToStorage();
         renderSaved();
         showToast('רשימת המעקב נוקתה');
+      });
+
+
+      document.getElementById('btnOpenCompare').addEventListener('click', openCompareModal);
+      document.getElementById('btnClearCompare').addEventListener('click', () => {
+        state.compareOffers = [];
+        updateCompareBar();
+        renderSurvey();
+      });
+      document.getElementById('btnCloseCompareModal').addEventListener('click', () => {
+        document.getElementById('compareModal').classList.add('hidden');
+      });
+
+      function stopBarcodeCamera() {
+        if (state.barcodeStream) {
+          state.barcodeStream.getTracks().forEach(t => t.stop());
+          state.barcodeStream = null;
+        }
+      }
+
+      document.getElementById('btnBarcodeScan').addEventListener('click', async () => {
+        const modal = document.getElementById('barcodeModal');
+        const video = document.getElementById('barcodeVideo');
+        const fallback = document.getElementById('barcodeFallbackMsg');
+        modal.classList.remove('hidden');
+        fallback.classList.add('hidden');
+
+        if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          fallback.classList.remove('hidden');
+          lucide.createIcons();
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          state.barcodeStream = stream;
+          video.srcObject = stream;
+          const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'code_128'] });
+
+          const scanLoop = async () => {
+            if (!state.barcodeStream || modal.classList.contains('hidden')) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length) {
+                const code = codes[0].rawValue;
+                stopBarcodeCamera();
+                modal.classList.add('hidden');
+                searchInput.value = code;
+                state.query = code;
+                clearBtn.classList.remove('hidden');
+                runLiveSearchIfConnected();
+                return;
+              }
+            } catch (e) {}
+            requestAnimationFrame(scanLoop);
+          };
+          requestAnimationFrame(scanLoop);
+        } catch (err) {
+          fallback.classList.remove('hidden');
+          lucide.createIcons();
+        }
+      });
+
+      document.getElementById('btnCloseBarcodeModal').addEventListener('click', () => {
+        stopBarcodeCamera();
+        document.getElementById('barcodeModal').classList.add('hidden');
+      });
+
+      document.getElementById('manualBarcodeForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = document.getElementById('manualBarcodeInput').value.trim();
+        if (!code) return;
+        stopBarcodeCamera();
+        document.getElementById('barcodeModal').classList.add('hidden');
+        searchInput.value = code;
+        state.query = code;
+        clearBtn.classList.remove('hidden');
+        runLiveSearchIfConnected();
       });
 
       checkServerHealth().then(connected => {

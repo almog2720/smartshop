@@ -6,6 +6,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3001;
 const SERPAPI_KEY = process.env.SERPAPI_KEY || '';
+const SERPER_API_KEY = process.env.SERPER_API_KEY || '';
 
 app.use(cors());
 app.use(express.json());
@@ -217,11 +218,17 @@ function extractSpecs(title, snippet, delivery, query = '') {
       specMap.gpu = gpuVal;
       specs.push({ label: gpuVal, type: 'spec' });
     }
-    const cpuMatch = text.match(/\b(Intel\s*(?:Core\s*)?(?:i[3579]|Ultra\s*[579])|Core\s*i[3579]|Ryzen\s*[3579]|Apple\s*M[1-4](?:\s*Pro|\s*Max)?|\bM[1-4]\b)/i);
+    const cpuMatch = text.match(/\b(?:Intel\s*(?:Core\s*)?)?(i[3579])(?:-\d{4,5}[A-Z]*)?\b|\b(Ultra\s*[579])\b|\b(?:AMD\s*)?(?:Ryzen|R)\s*([3579])\b|\b(Apple\s*M[1-4]|M[1-4](?:\s*Pro|\s*Max)?)\b/i);
     if (cpuMatch) {
-      const cpuVal = cpuMatch[1].replace(/\s+/g, ' ').trim();
-      specMap.cpu = cpuVal;
-      specs.push({ label: cpuVal, type: 'spec' });
+      let cpuVal = '';
+      if (cpuMatch[1]) cpuVal = `Intel ${cpuMatch[1].toLowerCase()}`;
+      else if (cpuMatch[2]) cpuVal = `Intel ${cpuMatch[2].replace(/\s+/g, ' ')}`;
+      else if (cpuMatch[3]) cpuVal = `Ryzen ${cpuMatch[3]}`;
+      else if (cpuMatch[4]) cpuVal = cpuMatch[4].replace(/\s+/g, ' ').trim();
+      if (cpuVal) {
+        specMap.cpu = cpuVal;
+        specs.push({ label: cpuVal, type: 'spec' });
+      }
     }
   }
 
@@ -238,11 +245,25 @@ function extractSpecs(title, snippet, delivery, query = '') {
   }
 
   if (domain === 'screen' || domain === 'computer') {
-    const screenMatch = text.match(/\b(13|14|15\.6|15|16|17|24|27|32|43|50|55|65|75|85)\s*(?:"|''|אינץ|inch)\b/i);
+    const screenMatch = text.match(/\b(13|14|15\.6|15|16|17|24|27|32|34|40|42|43|48|49|50|55|58|65|70|75|77|83|85|98)\s*(?:"|''|אינץ['׳]?|אינצ['׳]?|inch)\b/i)
+      || text.match(/(?:OLED|QLED|QE|UE|QN|UN|KD|XR|LT)(24|27|32|40|42|43|48|50|55|58|65|70|75|77|83|85|98)/i);
     if (screenMatch) {
       specMap.screen = `${screenMatch[1]}"`;
       specs.push({ label: `מסך ${screenMatch[1]}"`, type: 'spec' });
     }
+    const panelMatch = text.match(/\b(QD-OLED|Neo\s*QLED|Mini[\s-]*LED|NanoCell|OLED|QLED|IPS|VA|4K|8K|UHD|LED)\b/i);
+    if (panelMatch) {
+      const pVal = panelMatch[1].replace(/\s+/g, ' ').toUpperCase();
+      specMap.panel = pVal;
+      specs.push({ label: pVal, type: 'spec' });
+    }
+  }
+
+  // זיהוי מותג אוניברסלי
+  const brandMatch = text.match(/\b(Apple|Samsung|LG|Sony|Hisense|TCL|Philips|Xiaomi|Haier|Bosch|Beko|Sharp|Lenovo|ASUS|MSI|HP|Dell|Acer|Gigabyte|Dyson|Roborock|Shark|Dreame|Ninja|Nike|Adidas|Hoka|OnePlus|Google|Nintendo|PlayStation|Xbox|Corsair|Razer|Logitech|Tefal|Kenwood|DeLonghi|Midea|Electra|Tadiran)\b/i);
+  if (brandMatch) {
+    const bVal = brandMatch[1];
+    specMap.brand = bVal.charAt(0).toUpperCase() + bVal.slice(1).toLowerCase();
   }
 
   if (domain === 'cable_adapter') {
@@ -306,8 +327,19 @@ function extractSpecs(title, snippet, delivery, query = '') {
   }
 
   if (domain === 'mobile_console') {
-    if (/digital edition|דיגיטלית|ללא כונן/i.test(lower)) specs.push({ label: 'גרסה דיגיטלית', type: 'spec' });
-    else if (/עם כונן|blu-?ray|disc/i.test(lower)) specs.push({ label: 'כולל כונן דיסקים', type: 'spec' });
+    if (/pro max/i.test(lower)) { specMap.edition = 'Pro Max'; specs.push({ label: 'Pro Max', type: 'spec' }); }
+    else if (/\bultra\b/i.test(lower)) { specMap.edition = 'Ultra'; specs.push({ label: 'Ultra', type: 'spec' }); }
+    else if (/\bpro\b/i.test(lower)) { specMap.edition = 'Pro'; specs.push({ label: 'Pro', type: 'spec' }); }
+    else if (/\bslim\b/i.test(lower)) { specMap.edition = 'Slim'; specs.push({ label: 'Slim', type: 'spec' }); }
+    else if (/\bplus\b/i.test(lower)) { specMap.edition = 'Plus'; specs.push({ label: 'Plus', type: 'spec' }); }
+
+    if (/digital edition|דיגיטלית|ללא כונן/i.test(lower)) {
+      specMap.edition = specMap.edition || 'גרסה דיגיטלית';
+      specs.push({ label: 'גרסה דיגיטלית', type: 'spec' });
+    } else if (/עם כונן|blu-?ray|disc/i.test(lower)) {
+      specMap.edition = specMap.edition || 'כולל כונן דיסקים';
+      specs.push({ label: 'כולל כונן דיסקים', type: 'spec' });
+    }
   }
 
   return { specs, specMap };
@@ -328,6 +360,30 @@ function extractShekelPriceFromText(text) {
   const m2 = text.match(/([\d,]{2,7}(?:\.\d{1,2})?)\s*(?:₪|ש"ח|ש״ח|שקל|ILS)/i);
   if (m2) return parsePrice(m2[1]);
   return 0;
+}
+
+async function fetchSerperShopping(q) {
+  const res = await fetch('https://google.serper.dev/shopping', {
+    method: 'POST',
+    headers: {
+      'X-API-KEY': SERPER_API_KEY,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ q, gl: 'il', hl: 'iw', num: 100 })
+  });
+  const data = await res.json();
+  if (!res.ok || data.message) {
+    throw new Error(data.message || `Serper HTTP ${res.status}`);
+  }
+  return (data.shopping || []).map(item => ({
+    title: item.title,
+    source: item.source,
+    link: item.link,
+    price: item.price,
+    rating: item.rating,
+    reviews: item.ratingCount,
+    delivery: item.delivery
+  }));
 }
 
 async function fetchSerpApi(params) {
@@ -364,7 +420,12 @@ function mapShoppingItems(items, query) {
       if (!price || price <= 0) return null;
       const store = item.source || 'חנות אונליין';
       const title = item.title || query;
-      const url = item.link || item.product_link || `https://www.zap.co.il/search.aspx?keyword=${encodeURIComponent(query)}`;
+      const url = item.link || item.product_link || '';
+      if (!url) return null;
+      try {
+        const u = new URL(url);
+        if (!u.pathname || u.pathname === '/') return null;
+      } catch (e) { return null; }
 
       const isIL = isIsraeliStore(store, url);
       const foreignBrand = getForeignBrand(store, url);
@@ -404,12 +465,14 @@ function mapShoppingItems(items, query) {
 }
 
 app.get('/api/health', (req, res) => {
+  const activeProvider = SERPER_API_KEY ? 'Serper.dev (2,500 חיפושים חינם)' : (SERPAPI_KEY ? 'SerpApi' : null);
   res.json({
     ok: true,
-    liveMode: Boolean(SERPAPI_KEY),
-    message: SERPAPI_KEY
-      ? 'השרת מחובר ל-SerpApi ומוכן לחיפוש מחירים חי בישראל'
-      : 'השרת פועל במצב הדגמה (חסר SERPAPI_KEY בקובץ .env)'
+    liveMode: Boolean(activeProvider),
+    provider: activeProvider,
+    message: activeProvider
+      ? `השרת מחובר ל-${activeProvider} ומוכן לחיפוש מחירים חי בישראל`
+      : 'השרת פועל במצב הדגמה (חסר SERPER_API_KEY או SERPAPI_KEY)'
   });
 });
 
@@ -428,9 +491,9 @@ app.get('/api/search', async (req, res) => {
     return res.json(cached.payload);
   }
 
-  if (!SERPAPI_KEY) {
+  if (!SERPER_API_KEY && !SERPAPI_KEY) {
     return res.status(503).json({
-      error: 'לא הוגדר SERPAPI_KEY בשרת'
+      error: 'לא הוגדר SERPER_API_KEY או SERPAPI_KEY בשרת'
     });
   }
 
@@ -438,119 +501,78 @@ app.get('/api/search', async (req, res) => {
     const hasModelNumber = /\d{2,}/.test(query) || /\b(pro|max|ultra|plus|mini|slim|oled|rtx|gtx|rx|m[1-4])\b/i.test(query);
     const qLower = query.toLowerCase();
 
-    // בקטגוריות רחבות (כמו "מחשב גיימינג" בלי דגם ספציפי), הרץ כמה חיפושי מפרט במקביל לאיסוף עשרות דגמים
+    // הרחבת קטגוריות כלליות לכל הגדלים, הדגמים והמפרטים
     let shopQueries = [query];
     if (!hasModelNumber) {
       if (/מחשב|לפטופ|pc|laptop/i.test(qLower)) {
-        shopQueries = [query, `${query} RTX 4060`, `${query} RTX 4070`, `${query} RTX 5070`, `${query} RTX 5080`];
+        shopQueries = [query, `${query} RTX 3050`, `${query} RTX 4060`, `${query} RTX 4070`, `${query} RTX 5070`, `${query} RTX 5080`, `${query} i5`, `${query} i7`];
       } else if (/טלוויזיה|tv/i.test(qLower)) {
-        shopQueries = [query, `${query} 55`, `${query} 65`, `${query} OLED`, `${query} QLED`];
+        shopQueries = [query, `${query} 43`, `${query} 50`, `${query} 55`, `${query} 65`, `${query} 75`, `${query} OLED`, `${query} QLED`];
+      } else if (/מסך|monitor/i.test(qLower)) {
+        shopQueries = [query, `${query} 24`, `${query} 27`, `${query} 32`, `${query} גיימינג`];
       } else if (/שואב אבק|שואב/i.test(qLower)) {
-        shopQueries = [query, `${query} Dyson`, `${query} Roborock`, `${query} Shark`];
+        shopQueries = [query, `${query} Dyson`, `${query} Roborock`, `${query} Shark`, `${query} Dreame`];
+      } else if (/מקרר/i.test(qLower)) {
+        shopQueries = [query, `${query} Samsung`, `${query} LG`, `${query} Haier`, `${query} Sharp`];
+      } else if (/מכונת כביסה/i.test(qLower)) {
+        shopQueries = [query, `${query} 7 ק"ג`, `${query} 8 ק"ג`, `${query} 9 ק"ג`, `${query} 10 ק"ג`];
+      } else if (/אוזניות/i.test(qLower)) {
+        shopQueries = [query, `${query} Sony`, `${query} AirPods`, `${query} JBL`, `${query} Bose`];
+      } else if (/טלפון|סמארטפון|נייד/i.test(qLower)) {
+        shopQueries = [query, 'iPhone 16', 'iPhone 15', 'Samsung Galaxy S24', 'Samsung Galaxy A55', 'Xiaomi'];
+      } else if (/קונסול/i.test(qLower)) {
+        shopQueries = ['PlayStation 5 Slim', 'PlayStation 5 Pro', 'Xbox Series X', 'Xbox Series S', 'Nintendo Switch OLED'];
       }
     }
 
     const hasShortModelToken = query.split(/\s+/).some(w => w.length <= 2 || /^\d+$/.test(w));
     const webQuery = (hasShortModelToken && query.includes(' ')) ? `"${query}" מחיר` : `${query} מחיר`;
 
-    // הרצה במקביל של כל שאילתות ה-Shopping + חיפוש גוגל ישראל
-    const shopPromises = shopQueries.map(sq =>
-      fetchSerpApi({ engine: 'google_shopping', q: sq, gl: 'il', hl: 'he', num: 100 })
-    );
-    const allResults = await Promise.allSettled([
-      ...shopPromises,
-      fetchSerpApi({ engine: 'google', q: webQuery, gl: 'il', hl: 'he', num: 100 })
-    ]);
-
-    const webRes = allResults[allResults.length - 1];
-    const shopResults = allResults.slice(0, shopQueries.length);
-
     let offers = [];
-    shopResults.forEach((resItem, idx) => {
-      if (resItem.status === 'fulfilled') {
-        const shopData = resItem.value;
-        const rawShop = [
-          ...(shopData.shopping_results || []),
-          ...(shopData.inline_shopping_results || []),
-          ...(shopData.immersive_products || [])
-        ];
-        // השתמש בשאילתה הראשית לסינון כדי לשמור על כל הדגמים
-        offers.push(...mapShoppingItems(rawShop, shopQueries[idx]));
-      }
-    });
 
-    if (webRes.status === 'fulfilled') {
-      const webData = webRes.value;
-      const inlineShop = mapShoppingItems(
-        [
-          ...(webData.shopping_results || []),
-          ...(webData.inline_shopping_results || []),
-          ...(webData.immersive_products || [])
-        ],
-        query
+    if (SERPER_API_KEY) {
+      const serperResults = await Promise.allSettled(shopQueries.map(sq => fetchSerperShopping(sq)));
+      serperResults.forEach((resItem, idx) => {
+        if (resItem.status === 'fulfilled') {
+          offers.push(...mapShoppingItems(resItem.value, shopQueries[idx]));
+        }
+      });
+    } else {
+      const shopPromises = shopQueries.map(sq =>
+        fetchSerpApi({ engine: 'google_shopping', q: sq, gl: 'il', hl: 'he', num: 100 })
       );
+      const allResults = await Promise.allSettled([
+        ...shopPromises,
+        fetchSerpApi({ engine: 'google', q: webQuery, gl: 'il', hl: 'he', num: 100 })
+      ]);
 
-      const organicOffers = (webData.organic_results || [])
-        .map((item, idx) => {
-          const extTop = item.rich_snippet && item.rich_snippet.top && item.rich_snippet.top.detected_extensions;
-          const extBot = item.rich_snippet && item.rich_snippet.bottom && item.rich_snippet.bottom.detected_extensions;
-          const topList = (item.rich_snippet && item.rich_snippet.top && item.rich_snippet.top.extensions) || [];
-          const botList = (item.rich_snippet && item.rich_snippet.bottom && item.rich_snippet.bottom.extensions) || [];
-          const rawPrice = (extTop && (extTop.price || extTop.currency)) || (extBot && (extBot.price || extBot.currency));
-          let price = parsePrice(rawPrice);
-          if (!price) {
-            price = extractShekelPriceFromText(`${item.title || ''} ${item.snippet || ''} ${topList.join(' ')} ${botList.join(' ')}`);
-          }
-          if (!price || price <= 0) return null;
+      const webRes = allResults[allResults.length - 1];
+      const shopResults = allResults.slice(0, shopQueries.length);
 
-          let domain = 'חנות ברשת';
-          let pathname = '';
-          try {
-            const u = new URL(item.link);
-            domain = u.hostname.replace(/^www\./, '');
-            pathname = u.pathname.toLowerCase();
-          } catch (e) {}
+      shopResults.forEach((resItem, idx) => {
+        if (resItem.status === 'fulfilled') {
+          const shopData = resItem.value;
+          const rawShop = [
+            ...(shopData.shopping_results || []),
+            ...(shopData.inline_shopping_results || []),
+            ...(shopData.immersive_products || [])
+          ];
+          offers.push(...mapShoppingItems(rawShop, shopQueries[idx]));
+        }
+      });
 
-          // דלג על דפי קטגוריה/חיפוש/דף בית שלוקחים לכל המוצרים במקום למוצר אחד
-          if (!pathname || pathname === '/' || /\/(?:cat|category|categories|collection|collections|search|tag|brand)\b/i.test(pathname)) {
-            return null;
-          }
-
-          const isIL = isIsraeliStore(domain, item.link);
-          const foreignBrand = getForeignBrand(domain, item.link);
-          if (!isIL && !foreignBrand) return null;
-          if (!titleMatchesAllTokens(item.title, query)) return null;
-          if (isAccessoryWhenNotAsked(item.title, query)) return null;
-
-          const isMajor = isMajorSafeIsraeliStore(domain, item.link) || foreignBrand === 'Amazon';
-          const outOfStock = checkOutOfStock(item.title, item.snippet, extTop && extTop.availability);
-          const { specs, specMap } = extractSpecs(item.title, item.snippet, '', query);
-
-          return {
-            id: `org-${idx}-${Date.now()}`,
-            store: foreignBrand || domain,
-            title: item.title || query,
-            snippet: item.snippet || '',
-            specs,
-            specMap,
-            price,
-            shipping: 0,
-            shippingNote: '',
-            days: isIL ? 2 : 7,
-            rating: (extTop && extTop.rating) || (extBot && extBot.rating) || (isMajor ? 4.7 : 4.2),
-            reviews: (extTop && extTop.reviews) || (extBot && extBot.reviews) || (isMajor ? 120 : 15),
-            warranty: 12,
-            official: isMajor,
-            isIsraeli: isIL,
-            isMajorStore: isMajor,
-            foreignBrand,
-            outOfStock,
-            url: item.link
-          };
-        })
-        .filter(Boolean);
-
-      offers.push(...inlineShop, ...organicOffers);
+      if (webRes.status === 'fulfilled') {
+        const webData = webRes.value;
+        const inlineShop = mapShoppingItems(
+          [
+            ...(webData.shopping_results || []),
+            ...(webData.inline_shopping_results || []),
+            ...(webData.immersive_products || [])
+          ],
+          query
+        );
+        offers.push(...inlineShop);
+      }
     }
 
     const seen = new Set();

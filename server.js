@@ -11,29 +11,33 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const TRUSTED_ISRAELI_STORES = [
+// דרגה 1: רשתות וחנויות גדולות, מוכרות ובטוחות בישראל
+const MAJOR_SAFE_ISRAELI_STORES = [
   'ksp', 'ivory', 'אייבורי', 'bug', 'באג', 'zap', 'זאפ', 'azrieli', 'עזריאלי',
-  'shufersal', 'שופרסל', 'super-pharm', 'סופר-פארם', 'סופר פארם', 'terminal x', 'terminalx',
-  'מחסני חשמל', 'payngo', 'א.ל.מ', 'alm', 'שקם אלקטריק', 'טרקלין חשמל', 'אבי סופר',
-  'tms', 'plonter', 'פלונטר', 'wellcom', 'startpc', 'rsm', 'zigzag', 'pc365', 'all4tech',
-  'idigital', 'istore', 'gomobile', 'dynamica', 'דינמיקה', 'עולם הקולנוע',
-  'הום סנטר', 'homecenter', 'ace', 'אייס', 'ikea', 'איקאה', 'רמי לוי',
-  'יוחננוף', 'ויקטורי', 'חצי חינם', 'קרפור', 'אושר עד', 'טיב טעם',
-  'קסטרו', 'castro', 'רנואר', 'renuar', 'פוקס', 'fox', 'דלתא', 'delta',
-  'פקטורי 54', 'factory54', 'מגה ספורט', 'megasport', 'דקטלון', 'decathlon',
-  'למטייל', 'ריקושט', 'סטימצקי', 'צומת ספרים', 'שילב', 'מוצצים',
-  'טויס אר אס', 'גוד פארם', 'be פארם', 'אפריל', 'גילטי', 'guilty',
-  'ללין', 'laline', 'sabon', 'וואלה שופס', 'wallashops', 'גרו', 'groo',
-  'הייטקזון', 'htzone', 'lastprice', 'לאסטפרייס', 'אולסייל', 'olsale',
-  'camera', 'ארליך', 'erlich', 'mdk', 'בסט מובייל', 'bestmobile', 'enosh', 'אנוש', 'vgs',
-  'dominator', 'gamerzone', 'פרטנר', 'partner', 'פלאפון', 'pelephone', 'סלקום', 'cellcom',
-  'hot mobile', 'אלוף הסלולר', 'גאדג׳ט', 'gadget', 'kamale', 'ret.co.il', 'p1000',
-  'מובייל', 'סלולר', 'אלקטרוניקה', 'חשמל', 'גיימינג'
+  'shufersal', 'שופרסל', 'super-pharm', 'סופר-פארם', 'סופר פארם', 'be פארם',
+  'terminal x', 'terminalx', 'מחסני חשמל', 'payngo', 'א.ל.מ', 'alm',
+  'שקם אלקטריק', 'טרקלין חשמל', 'אבי סופר', 'עולם הקולנוע', 'lastprice', 'לאסטפרייס',
+  'olsale', 'אולסייל', 'wallashops', 'וואלה שופס', 'htzone', 'הייטקזון',
+  'tms', 'plonter', 'פלונטר', 'wellcom', 'startpc', 'zigzag', 'idigital', 'istore',
+  'dynamica', 'דינמיקה', 'gomobile', 'bestmobile', 'בסט מובייל', 'mdk', 'erlich', 'ארליך',
+  'partner', 'פרטנר', 'pelephone', 'פלאפון', 'cellcom', 'סלקום', 'hot mobile', 'הוט מובייל',
+  'rami levy', 'רמי לוי', 'yochananof', 'יוחננוף', 'victory', 'ויקטורי', 'קרפור',
+  'homecenter', 'הום סנטר', 'ace', 'אייס', 'ikea', 'איקאה', 'factory54', 'פקטורי 54',
+  'castro', 'קסטרו', 'renuar', 'רנואר', 'fox', 'פוקס', 'megasport', 'מגה ספורט',
+  'decathlon', 'דקטלון', 'lametayel', 'למטייל', 'rikushet', 'ריקושט',
+  'steimatzky', 'סטימצקי', 'booknet', 'צומת ספרים', 'shilav', 'שילב', 'toysrus', 'טויס אר אס',
+  'kravitz', 'קרביץ', 'officedepot', 'אופיס דיפו', 'enosh', 'אנוש', 'vgs', 'ניופאן', 'שריג'
 ];
 
-// חסימה רק של שוברים/כרטיסי מתנה ושירותי תיקון (לא חוסם שום מוצר אמיתי!)
-const JUNK_KEYWORDS = [
-  'gift card', 'כרטיס מתנה', 'שובר מתנה', 'קוד דיגיטלי', 'מעבדת תיקונים', 'תיקון מסך'
+// מילות אביזרים/שוברים/תיקונים — מסוננות רק כשהמשתמש לא חיפש אותן בעצמו
+const ACCESSORY_MODIFIERS = [
+  'כיסוי', 'מגן', 'מדבקה', 'נרתיק', 'כבל', 'מעמד', 'מטען', 'תיק ל', 'עטיפה', 'סיליקון',
+  'שלט', 'בקר', 'משחק', 'סוללה', 'רצועה', 'אוזניות', 'מיקרופון', 'קירור', 'מאוורר',
+  'הגה', 'דוושות', 'תיקון', 'השכרה', 'מעבדה', 'אביזרים',
+  'case', 'cover', 'skin', 'sticker', 'cable', 'stand', 'charger', 'dock', 'mount',
+  'controller', 'dualsense', 'protector', 'tempered glass', 'bag for', 'headset',
+  'cooling', 'fan', 'battery', 'steering wheel', 'silicone', 'repair',
+  'gift card', 'כרטיס מתנה', 'שובר', 'קוד דיגיטלי', 'game pass', 'xbox live', 'psn'
 ];
 
 const OUT_OF_STOCK_KEYWORDS = [
@@ -41,12 +45,17 @@ const OUT_OF_STOCK_KEYWORDS = [
   'out of stock', 'sold out', 'currently unavailable', 'unavailable'
 ];
 
+function isMajorSafeIsraeliStore(storeName, url) {
+  const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
+  return MAJOR_SAFE_ISRAELI_STORES.some(k => hay.includes(k));
+}
+
 function isIsraeliStore(storeName, url) {
   const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
   if (hay.includes('amazon') || hay.includes('aliexpress')) return false;
   if (hay.includes('.co.il') || hay.includes('.org.il')) return true;
   if (/[\u0590-\u05FF]/.test(storeName || '')) return true;
-  return TRUSTED_ISRAELI_STORES.some(k => hay.includes(k));
+  return isMajorSafeIsraeliStore(storeName, url);
 }
 
 function getForeignBrand(storeName, url) {
@@ -61,11 +70,70 @@ function checkOutOfStock(...texts) {
   return OUT_OF_STOCK_KEYWORDS.some(k => hay.includes(k));
 }
 
-function isJunkItem(title, query) {
+// התאמה גמישה למילים ארוכות בלבד (כדי לתפוס שגיאות כתיב כמו seires -> series)
+function editDistance1(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || a.length < 4 || b.length < 4) return false;
+  let diffs = 0;
+  if (a.length === b.length) {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diffs++;
+    return diffs <= 2;
+  }
+  const [shorter, longer] = a.length < b.length ? [a, b] : [b, a];
+  let i = 0, j = 0;
+  while (i < shorter.length && j < longer.length) {
+    if (shorter[i] !== longer[j]) {
+      if (++diffs > 1) return false;
+      j++;
+    } else {
+      i++; j++;
+    }
+  }
+  return true;
+}
+
+// בדיקת התאמה מדויקת ברמת מילה שלמה (מונע מ-"x" להתאים ל-"xbox" או "15" ל-"150")
+function titleMatchesAllTokens(title, query) {
+  const stopWords = new Set(['של', 'עם', 'ל', 'את', 'על', 'או', 'the', 'for', 'with', 'and', 'in', 'a']);
+  const qTokens = (query || '')
+    .toLowerCase()
+    .split(/[\s\-_/.,()]+/)
+    .filter(w => w.length >= 1 && !stopWords.has(w));
+  if (!qTokens.length) return true;
+
+  const tWords = (title || '')
+    .toLowerCase()
+    .split(/[\s\-_/.,()|"']+/)
+    .filter(Boolean);
+
+  for (const qt of qTokens) {
+    // עבור מספרים או מילים קצרות (עד 3 תווים, כמו X, S, 15, Pro) — התאמת מילה שלמה בלבד!
+    if (qt.length <= 3 || /^\d+$/.test(qt)) {
+      const exactWord = tWords.some(tw => tw === qt);
+      if (!exactWord) return false;
+    } else {
+      // עבור מילים ארוכות (4+ תווים) — התאמה של מילה שלמה או קידומת מילה או שגיאת כתיב קלה
+      const matched = tWords.some(tw => tw === qt || tw.startsWith(qt) || editDistance1(qt, tw));
+      if (!matched) return false;
+    }
+  }
+  return true;
+}
+
+function isAccessoryWhenNotAsked(title, query) {
   const t = (title || '').toLowerCase();
   const q = (query || '').toLowerCase();
-  if (JUNK_KEYWORDS.some(k => q.includes(k))) return false;
-  return JUNK_KEYWORDS.some(k => t.includes(k));
+  const userAsked = ACCESSORY_MODIFIERS.some(k => q.includes(k));
+  if (userAsked) return false;
+
+  // אם המילה מופיעה בתחילת הכותרת או כאביזר למוצר
+  return ACCESSORY_MODIFIERS.some(k => {
+    const idx = t.indexOf(k);
+    if (idx === -1) return false;
+    // ודא שזו מילה ולא חלק ממילה אחרת
+    const beforeOk = idx === 0 || /[\s\-/|,]/.test(t[idx - 1]);
+    return beforeOk;
+  });
 }
 
 function detectProductDomain(query) {
@@ -87,7 +155,6 @@ function extractSpecs(title, snippet, delivery, query = '') {
   const lower = text.toLowerCase();
   const domain = detectProductDomain(query);
 
-  // 1. מחשבים, טלפונים וקונסולות
   if (domain === 'computer') {
     const ramMatch = text.match(/\b(8|16|24|32|64|128)\s*GB\s*(?:RAM|DDR[45]|זיכרון)?\b/i);
     if (ramMatch) {
@@ -121,7 +188,6 @@ function extractSpecs(title, snippet, delivery, query = '') {
     }
   }
 
-  // 2. גודל מסך — רק למסכים, טלוויזיות ומחשבים ניידים!
   if (domain === 'screen' || domain === 'computer') {
     const screenMatch = text.match(/\b(13|14|15\.6|15|16|17|24|27|32|43|50|55|65|75|85)\s*(?:"|''|אינץ|inch)\b/i);
     if (screenMatch) {
@@ -130,7 +196,6 @@ function extractSpecs(title, snippet, delivery, query = '') {
     }
   }
 
-  // 3. מפצלים, כבלים ומתאמים
   if (domain === 'cable_adapter') {
     const portsMatch = text.match(/\b(2|3|4|5|6|7|8|10|12)\s*(?:יציאות|כניסות|פורט|ports?)\b/i);
     if (portsMatch) {
@@ -149,7 +214,6 @@ function extractSpecs(title, snippet, delivery, query = '') {
     }
   }
 
-  // 4. מוצרי חשמל ובית
   if (domain === 'appliance') {
     const capMatch = text.match(/\b(\d{1,3}(?:\.\d)?)\s*(?:ליטר|ק״ג|ק"ג|קילו|L|KG)\b/i);
     if (capMatch) {
@@ -163,7 +227,6 @@ function extractSpecs(title, snippet, delivery, query = '') {
     }
   }
 
-  // 5. פארם, בשמים ומזון
   if (domain === 'liquid_food') {
     const volMatch = text.match(/\b(\d{2,4})\s*(?:מ"ל|מ״ל|מל|ml|גרם|ג'|g|ליטר|ק"ג|ק״ג)\b/i);
     if (volMatch) {
@@ -172,14 +235,12 @@ function extractSpecs(title, snippet, delivery, query = '') {
     }
   }
 
-  // 6. אופנה ונעליים
   if (domain === 'fashion') {
     if (/גברים|men/i.test(lower)) { specMap.gender = 'גברים'; specs.push({ label: 'גברים', type: 'spec' }); }
     else if (/נשים|women/i.test(lower)) { specMap.gender = 'נשים'; specs.push({ label: 'נשים', type: 'spec' }); }
     else if (/ילדים|נוער|kids/i.test(lower)) { specMap.gender = 'ילדים'; specs.push({ label: 'ילדים', type: 'spec' }); }
   }
 
-  // 7. מצב + יבואן (רלוונטי לכל מוצר)
   if (/מחודש|תצוגה|עודפים|יד שנייה|refurbished|renewed|used|open box/i.test(lower)) {
     specMap.condition = 'מחודש / תצוגה';
     specs.push({ label: 'מחודש / תצוגה', type: 'warning' });
@@ -201,63 +262,6 @@ function extractSpecs(title, snippet, delivery, query = '') {
   }
 
   return { specs, specMap };
-}
-
-// התאמה גמישה למילים (כולל שגיאות כתיב קלות כמו SEIRES -> SERIES)
-function editDistance1(a, b) {
-  if (a === b) return true;
-  if (Math.abs(a.length - b.length) > 1 || a.length < 4 || b.length < 4) return false;
-  let diffs = 0;
-  if (a.length === b.length) {
-    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diffs++;
-    return diffs <= 2; // תופס גם החלפת 2 אותיות כמו seires/series
-  }
-  const [shorter, longer] = a.length < b.length ? [a, b] : [b, a];
-  let i = 0, j = 0;
-  while (i < shorter.length && j < longer.length) {
-    if (shorter[i] !== longer[j]) {
-      if (++diffs > 1) return false;
-      j++;
-    } else {
-      i++; j++;
-    }
-  }
-  return true;
-}
-
-function computeTitleRelevance(title, query) {
-  const stopWords = new Set(['של', 'עם', 'ל', 'את', 'על', 'או', 'the', 'for', 'with', 'and', 'in']);
-  const qTokens = (query || '')
-    .toLowerCase()
-    .split(/[\s\-_/]+/)
-    .filter(w => w.length >= 1 && !stopWords.has(w));
-  if (!qTokens.length) return 1;
-
-  const tLower = (title || '').toLowerCase();
-  const tWords = tLower.split(/[\s\-_/.,()]+/).filter(Boolean);
-
-  let matched = 0;
-  for (const qt of qTokens) {
-    if (tLower.includes(qt)) {
-      matched++;
-    } else if (qt.length >= 4 && tWords.some(tw => editDistance1(qt, tw))) {
-      matched++;
-    }
-  }
-  return matched / qTokens.length;
-}
-
-function filterByRelevance(offers, query) {
-  if (!offers.length) return offers;
-  const scored = offers.map(o => ({
-    ...o,
-    _rel: computeTitleRelevance(o.title, query)
-  }));
-  const maxRel = Math.max(...scored.map(o => o._rel));
-  // אם יש תוצאות שמתאימות לרוב מילות החיפוש, סנן תוצאות חלקיות (כמו "כבל HDMI" כשמחפשים "מפצל HDMI")
-  const threshold = maxRel >= 0.85 ? 0.70 : Math.max(0.5, maxRel * 0.75);
-  const filtered = scored.filter(o => o._rel >= threshold);
-  return filtered.length ? filtered : scored;
 }
 
 function parsePrice(raw) {
@@ -294,12 +298,12 @@ async function fetchSerpApi(params) {
 }
 
 function filterPriceOutliers(offers) {
-  if (offers.length < 6) return offers;
+  if (offers.length < 4) return offers;
   const sorted = [...offers].map(o => o.price).sort((a, b) => a - b);
   const p75 = sorted[Math.floor(sorted.length * 0.75)];
-  if (p75 >= 1000) {
-    const filtered = offers.filter(o => o.price >= p75 * 0.30);
-    return filtered.length >= 2 ? filtered : offers;
+  if (p75 >= 800) {
+    const filtered = offers.filter(o => o.price >= p75 * 0.40);
+    return filtered.length >= 1 ? filtered : offers;
   }
   return offers;
 }
@@ -315,11 +319,13 @@ function mapShoppingItems(items, query) {
 
       const isIL = isIsraeliStore(store, url);
       const foreignBrand = getForeignBrand(store, url);
-
-      // רק חנויות ישראליות, Amazon או AliExpress
       if (!isIL && !foreignBrand) return null;
-      if (isJunkItem(title, query)) return null;
 
+      // סינון מדויק: כל מילות החיפוש חייבות להופיע כמילים שלמות, ולא כאביזר נלווה
+      if (!titleMatchesAllTokens(title, query)) return null;
+      if (isAccessoryWhenNotAsked(title, query)) return null;
+
+      const isMajor = isMajorSafeIsraeliStore(store, url) || foreignBrand === 'Amazon';
       const outOfStock = checkOutOfStock(title, item.snippet, item.delivery, item.availability, item.tag);
       const { specs, specMap } = extractSpecs(title, item.snippet, item.delivery, query);
 
@@ -334,11 +340,12 @@ function mapShoppingItems(items, query) {
         shipping: 0,
         shippingNote: item.delivery || '',
         days: isIL ? 2 : 7,
-        rating: item.rating || (isIL ? 4.6 : 4.4),
-        reviews: item.reviews || 20,
+        rating: item.rating || (isMajor ? 4.7 : 4.2),
+        reviews: item.reviews || (isMajor ? 150 : 15),
         warranty: isIL ? 12 : 6,
-        official: isIL,
+        official: isMajor,
         isIsraeli: isIL,
+        isMajorStore: isMajor,
         foreignBrand,
         outOfStock,
         url
@@ -390,11 +397,12 @@ app.get('/api/search', async (req, res) => {
       console.warn('google_shopping fallback:', shopErr.message);
     }
 
-    // 2. השלמה מחיפוש Google ישראל רגיל
-    if (offers.length < 15) {
+    // 2. השלמה מחיפוש Google ישראל מדויק (במרכאות לביטוי מדויק כשיש מעט תוצאות)
+    if (offers.length < 12) {
+      const exactQuery = query.includes(' ') ? `"${query}" מחיר` : `${query} מחיר`;
       const webData = await fetchSerpApi({
         engine: 'google',
-        q: `${query} מחיר`,
+        q: exactQuery,
         gl: 'il',
         hl: 'he',
         num: 40
@@ -424,8 +432,10 @@ app.get('/api/search', async (req, res) => {
           const isIL = isIsraeliStore(domain, item.link);
           const foreignBrand = getForeignBrand(domain, item.link);
           if (!isIL && !foreignBrand) return null;
-          if (isJunkItem(item.title, query)) return null;
+          if (!titleMatchesAllTokens(item.title, query)) return null;
+          if (isAccessoryWhenNotAsked(item.title, query)) return null;
 
+          const isMajor = isMajorSafeIsraeliStore(domain, item.link) || foreignBrand === 'Amazon';
           const outOfStock = checkOutOfStock(item.title, item.snippet, extTop && extTop.availability);
           const { specs, specMap } = extractSpecs(item.title, item.snippet, '', query);
 
@@ -440,11 +450,12 @@ app.get('/api/search', async (req, res) => {
             shipping: 0,
             shippingNote: '',
             days: isIL ? 2 : 7,
-            rating: (extTop && extTop.rating) || (extBot && extBot.rating) || 4.5,
-            reviews: (extTop && extTop.reviews) || (extBot && extBot.reviews) || 15,
+            rating: (extTop && extTop.rating) || (extBot && extBot.rating) || (isMajor ? 4.7 : 4.2),
+            reviews: (extTop && extTop.reviews) || (extBot && extBot.reviews) || (isMajor ? 120 : 15),
             warranty: 12,
-            official: isIL,
+            official: isMajor,
             isIsraeli: isIL,
+            isMajorStore: isMajor,
             foreignBrand,
             outOfStock,
             url: item.link
@@ -462,7 +473,6 @@ app.get('/api/search', async (req, res) => {
       });
     }
 
-    offers = filterByRelevance(offers, query);
     offers = filterPriceOutliers(offers);
 
     if (!offers.length) {
@@ -474,7 +484,7 @@ app.get('/api/search', async (req, res) => {
       name: query,
       category: 'all',
       emoji: '🔎',
-      summary: `נמצאו ${offers.length} הצעות מחיר חיות מחנויות בארץ (ומאמזון/עלי אקספרס)`,
+      summary: `נמצאו ${offers.length} הצעות מחיר מדויקות`,
       isLive: true,
       offers
     };

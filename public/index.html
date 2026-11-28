@@ -143,16 +143,16 @@
           <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <div class="flex justify-between text-xs font-semibold mb-1.5">
               <span>מחיר כולל</span>
-              <span id="wPriceVal" class="text-blue-600">45%</span>
+              <span id="wPriceVal" class="text-blue-600">40%</span>
             </div>
-            <input id="wPrice" type="range" min="10" max="80" value="45" class="w-full range-slider" />
+            <input id="wPrice" type="range" min="10" max="80" value="40" class="w-full range-slider" />
           </div>
           <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <div class="flex justify-between text-xs font-semibold mb-1.5">
               <span>ביקורות ודירוג</span>
-              <span id="wRatingVal" class="text-blue-600">25%</span>
+              <span id="wRatingVal" class="text-blue-600">20%</span>
             </div>
-            <input id="wRating" type="range" min="0" max="60" value="25" class="w-full range-slider" />
+            <input id="wRating" type="range" min="0" max="60" value="20" class="w-full range-slider" />
           </div>
           <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <div class="flex justify-between text-xs font-semibold mb-1.5">
@@ -164,9 +164,9 @@
           <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <div class="flex justify-between text-xs font-semibold mb-1.5">
               <span>אמינות חנות ישראלית</span>
-              <span id="wTrustVal" class="text-blue-600">15%</span>
+              <span id="wTrustVal" class="text-blue-600">25%</span>
             </div>
-            <input id="wTrust" type="range" min="0" max="50" value="15" class="w-full range-slider" />
+            <input id="wTrust" type="range" min="0" max="50" value="25" class="w-full range-slider" />
           </div>
         </div>
       </div>
@@ -206,7 +206,7 @@
             <button type="button" data-sort="price_asc" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">מהזול ליקר</button>
             <button type="button" data-sort="price_desc" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">מהיקר לזול</button>
             <button type="button" data-sort="rating" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">הכי מדורג</button>
-            <button type="button" data-sort="il_first" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">חנויות בארץ קודם</button>
+            <button type="button" data-sort="il_first" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">מוכרות ובטוחות קודם</button>
             <button type="button" data-sort="speed" class="sort-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">אספקה מהירה</button>
           </div>
 
@@ -645,7 +645,7 @@
       filterOutliers: true,
       specFilters: {},
       maxPriceFilter: '', 
-      weights: { price: 45, rating: 25, speed: 15, trust: 15 },
+      weights: { price: 40, rating: 20, speed: 15, trust: 25 },
       activeProduct: null,
       savedProducts: [],
       chartInstance: null,
@@ -803,7 +803,7 @@
         const priceScore = maxTotal === minTotal ? 100 : 100 - ((total - minTotal) / totalSpan) * 45;
         const ratingScore = Math.min(100, Math.max(20, (Number(o.rating || 4.3) / 5) * 100));
         const speedScore = Math.max(40, 100 - (Math.max(0, Number(o.days || 3) - 1) * 7));
-        const trustScore = o.isIsraeli ? 96 : 68;
+        const trustScore = o.isMajorStore ? 100 : (o.isIsraeli ? 52 : 45);
 
         let weighted = (
           priceScore * state.weights.price +
@@ -821,7 +821,7 @@
         if (state.sort === 'price_asc') return a.total - b.total;
         if (state.sort === 'price_desc') return b.total - a.total;
         if (state.sort === 'rating') return (b.rating - a.rating) || (b.reviews - a.reviews);
-        if (state.sort === 'il_first') return (b.isIsraeli ? 1 : 0) - (a.isIsraeli ? 1 : 0) || (b.valueScore - a.valueScore);
+        if (state.sort === 'il_first') return (b.isMajorStore ? 2 : (b.isIsraeli ? 1 : 0)) - (a.isMajorStore ? 2 : (a.isIsraeli ? 1 : 0)) || (b.valueScore - a.valueScore);
         if (state.sort === 'speed') return (a.days - b.days) || (a.total - b.total);
         return b.valueScore - a.valueScore;
       });
@@ -971,7 +971,11 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-extrabold text-slate-400">#${idx + 1}</span>
                   <h3 class="text-sm font-extrabold text-slate-900">${o.store}</h3>
-                  ${o.isIsraeli ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">חנות בישראל</span>' : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">${o.foreignBrand || (o.store.toLowerCase().includes('ali') ? 'AliExpress' : 'Amazon')}</span>`}
+                  ${o.isMajorStore
+                    ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">🛡️ רשת מוכרת ובטוחה</span>'
+                    : (o.isIsraeli
+                        ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">חנות קטנה • בדוק אמינות</span>'
+                        : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${o.foreignBrand || (o.store.toLowerCase().includes('ali') ? 'AliExpress' : 'Amazon')}</span>`)}
                 </div>
                 <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 shrink-0">ציון ${o.valueScore}/100</span>
               </div>

@@ -93,6 +93,27 @@ function editDistance1(a, b) {
 }
 
 // בדיקת התאמה מדויקת ברמת מילה שלמה (מונע מ-"x" להתאים ל-"xbox" או "15" ל-"150")
+const SYNONYM_GROUPS = [
+  ['גיימינג', 'gaming', 'gamer', 'גיימר', 'משחקים'],
+  ['מחשב', 'מחשבים', 'pc', 'desktop', 'נייח', 'מארז'],
+  ['נייד', 'לפטופ', 'laptop', 'notebook', 'ultrabook'],
+  ['טלפון', 'סלולרי', 'סמארטפון', 'phone', 'smartphone'],
+  ['אוזניות', 'headphones', 'headset', 'earbuds'],
+  ['מסך', 'מוניטור', 'monitor', 'display'],
+  ['טלוויזיה', 'tv', 'smart'],
+  ['שואב', 'vacuum'],
+  ['מקרר', 'refrigerator', 'fridge'],
+  ['מפצל', 'splitter', 'hub', 'switch'],
+  ['מתאם', 'adapter', 'dongle']
+];
+
+function getSynonyms(word) {
+  for (const grp of SYNONYM_GROUPS) {
+    if (grp.some(g => word === g || word.endsWith(g))) return grp;
+  }
+  return null;
+}
+
 function stripHebrewPrefix(word) {
   if (/^[\u0590-\u05FF]{4,}$/.test(word) && /^[הלבומשכ]/.test(word)) {
     return word.slice(1);
@@ -114,12 +135,23 @@ function titleMatchesAllTokens(title, query) {
     .filter(Boolean);
 
   for (const qt of qTokens) {
-    if (qt.length <= 3 || /^\d+$/.test(qt)) {
-      // מספרים ומילים קצרות (X, S, 15, Pro) — התאמת מילה שלמה בלבד
+    const syns = getSynonyms(qt);
+    if (syns) {
+      const synMatched = tWords.some(tw => {
+        const twBase = stripHebrewPrefix(tw);
+        return syns.some(sy => tw === sy || twBase === sy || twBase.startsWith(sy));
+      });
+      if (!synMatched) return false;
+      continue;
+    }
+
+    if (/^\d{3,}$/.test(qt)) {
+      const numMatched = tWords.some(tw => tw === qt || tw.endsWith(qt));
+      if (!numMatched) return false;
+    } else if (qt.length <= 3 || /^\d+$/.test(qt)) {
       const exactWord = tWords.some(tw => tw === qt);
       if (!exactWord) return false;
     } else if (/^[\u0590-\u05FF]+$/.test(qt)) {
-      // מילים בעברית — תומך באותיות יחס (לגיימינג, המחשב) וברבים (מחשבים)
       const qtBase = stripHebrewPrefix(qt);
       const matched = tWords.some(tw => {
         const twBase = stripHebrewPrefix(tw);
@@ -127,7 +159,6 @@ function titleMatchesAllTokens(title, query) {
       });
       if (!matched) return false;
     } else {
-      // מילים באנגלית (4+ תווים) — מילה שלמה, קידומת, או שגיאת כתיב קלה
       const matched = tWords.some(tw => tw === qt || tw.startsWith(qt) || editDistance1(qt, tw));
       if (!matched) return false;
     }
@@ -179,7 +210,7 @@ function extractSpecs(title, snippet, delivery, query = '') {
     }
     const gpuMatch = text.match(/\b(RTX\s*\d{4}(?:\s*Ti|\s*Super)?|GTX\s*\d{4}|RX\s*\d{4}(?:\s*XT)?|Arc\s*A\d{3}|Intel\s*Iris\s*Xe|Radeon\s*Graphics)\b/i);
     if (gpuMatch) {
-      const gpuVal = gpuMatch[1].replace(/\s+/g, ' ').toUpperCase();
+      const gpuVal = gpuMatch[1].replace(/\s+/g, '').replace(/^(RTX|GTX|RX)(\d{4})(.*)$/i, '$1 $2 $3').replace(/\s+/g, ' ').trim().toUpperCase();
       specMap.gpu = gpuVal;
       specs.push({ label: gpuVal, type: 'spec' });
     }
@@ -289,9 +320,9 @@ function parsePrice(raw) {
 
 function extractShekelPriceFromText(text) {
   if (!text) return 0;
-  const m1 = text.match(/₪\s*([\d,]{2,7})/);
+  const m1 = text.match(/(?:₪|ILS)\s*([\d,]{2,7}(?:\.\d{1,2})?)/i);
   if (m1) return parsePrice(m1[1]);
-  const m2 = text.match(/([\d,]{2,7})\s*(?:₪|ש"ח|ש״ח|שקל)/);
+  const m2 = text.match(/([\d,]{2,7}(?:\.\d{1,2})?)\s*(?:₪|ש"ח|ש״ח|שקל|ILS)/i);
   if (m2) return parsePrice(m2[1]);
   return 0;
 }
@@ -317,7 +348,7 @@ function filterPriceOutliers(offers) {
   const sorted = [...offers].map(o => o.price).sort((a, b) => a - b);
   const p75 = sorted[Math.floor(sorted.length * 0.75)];
   if (p75 >= 800) {
-    const filtered = offers.filter(o => o.price >= p75 * 0.40);
+    const filtered = offers.filter(o => o.price >= p75 * 0.20);
     return filtered.length >= 1 ? filtered : offers;
   }
   return offers;
@@ -392,40 +423,34 @@ app.get('/api/search', async (req, res) => {
   }
 
   try {
-    let offers = [];
+    const hasShortModelToken = query.split(/\s+/).some(w => w.length <= 2 || /^\d+$/.test(w));
+    const webQuery = (hasShortModelToken && query.includes(' ')) ? `"${query}" מחיר` : `${query} מחיר`;
 
-    // 1. Google Shopping בישראל
-    try {
-      const shopData = await fetchSerpApi({
-        engine: 'google_shopping',
-        q: query,
-        gl: 'il',
-        hl: 'he',
-        num: 100
-      });
+    // הרצה במקביל של Google Shopping (עד 100) + חיפוש גוגל ישראל (עד 100) למקסימום חנויות ומבחר
+    const [shopRes, webRes] = await Promise.allSettled([
+      fetchSerpApi({ engine: 'google_shopping', q: query, gl: 'il', hl: 'he', num: 100 }),
+      fetchSerpApi({ engine: 'google', q: webQuery, gl: 'il', hl: 'he', num: 100 })
+    ]);
+
+    let offers = [];
+    if (shopRes.status === 'fulfilled') {
+      const shopData = shopRes.value;
       const rawShop = [
         ...(shopData.shopping_results || []),
-        ...(shopData.inline_shopping_results || [])
+        ...(shopData.inline_shopping_results || []),
+        ...(shopData.immersive_products || [])
       ];
       offers = mapShoppingItems(rawShop, query);
-    } catch (shopErr) {
-      console.warn('google_shopping fallback:', shopErr.message);
     }
 
-    // 2. השלמה מחיפוש Google ישראל מדויק (במרכאות לביטוי מדויק כשיש מעט תוצאות)
-    if (offers.length < 25) {
-      const hasShortModelToken = query.split(/\s+/).some(w => w.length <= 2 || /^\d+$/.test(w));
-      const exactQuery = (hasShortModelToken && query.includes(' ')) ? `"${query}" מחיר` : `${query} מחיר`;
-      const webData = await fetchSerpApi({
-        engine: 'google',
-        q: exactQuery,
-        gl: 'il',
-        hl: 'he',
-        num: 40
-      });
-
+    if (webRes.status === 'fulfilled') {
+      const webData = webRes.value;
       const inlineShop = mapShoppingItems(
-        [...(webData.shopping_results || []), ...(webData.inline_shopping_results || [])],
+        [
+          ...(webData.shopping_results || []),
+          ...(webData.inline_shopping_results || []),
+          ...(webData.immersive_products || [])
+        ],
         query
       );
 
@@ -433,10 +458,12 @@ app.get('/api/search', async (req, res) => {
         .map((item, idx) => {
           const extTop = item.rich_snippet && item.rich_snippet.top && item.rich_snippet.top.detected_extensions;
           const extBot = item.rich_snippet && item.rich_snippet.bottom && item.rich_snippet.bottom.detected_extensions;
+          const topList = (item.rich_snippet && item.rich_snippet.top && item.rich_snippet.top.extensions) || [];
+          const botList = (item.rich_snippet && item.rich_snippet.bottom && item.rich_snippet.bottom.extensions) || [];
           const rawPrice = (extTop && (extTop.price || extTop.currency)) || (extBot && (extBot.price || extBot.currency));
           let price = parsePrice(rawPrice);
           if (!price) {
-            price = extractShekelPriceFromText(`${item.title || ''} ${item.snippet || ''}`);
+            price = extractShekelPriceFromText(`${item.title || ''} ${item.snippet || ''} ${topList.join(' ')} ${botList.join(' ')}`);
           }
           if (!price || price <= 0) return null;
 
@@ -482,7 +509,7 @@ app.get('/api/search', async (req, res) => {
       const combined = [...offers, ...inlineShop, ...organicOffers];
       const seen = new Set();
       offers = combined.filter(o => {
-        const key = `${o.store.toLowerCase()}-${o.price}`;
+        const key = `${o.store.toLowerCase()}-${o.title.toLowerCase().slice(0, 40)}-${o.price}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;

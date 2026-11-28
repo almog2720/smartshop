@@ -920,6 +920,10 @@
       condition: 'מצב'
     };
 
+    function escapeAttr(val) {
+      return String(val ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function renderSpecFilters(offers) {
       const bar = document.getElementById('specFiltersBar');
       if (!offers || !offers.length) {
@@ -946,7 +950,7 @@
         return `
           <select data-spec-key="${k}" class="spec-filter-select bg-slate-50 border ${cur ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700'} rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none">
             <option value="">${SPEC_LABELS[k]}: הכל</option>
-            ${vals.map(v => `<option value="${v}" ${cur === v ? 'selected' : ''}>${v}</option>`).join('')}
+            ${vals.map(v => `<option value="${escapeAttr(v)}" ${cur === v ? 'selected' : ''}>${escapeAttr(v)}</option>`).join('')}
           </select>
         `;
       }).join('');

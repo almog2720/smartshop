@@ -112,6 +112,7 @@
           <button id="btnClearSearch" type="button" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
+          <div id="autocompleteList" class="hidden absolute right-0 left-0 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-lg z-40 max-h-64 overflow-y-auto divide-y divide-slate-100"></div>
         </div>
         <button id="btnRunSurvey" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shrink-0 shadow-sm">
           <i data-lucide="scan-search" class="w-4 h-4"></i>
@@ -211,9 +212,9 @@
 
           <div class="flex items-center gap-3 flex-wrap text-xs shrink-0">
             <select id="regionFilter" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none">
-              <option value="all">כל החנויות (ארץ + חו״ל)</option>
+              <option value="all">הכל (ישראל + אמזון/עלי אקספרס)</option>
               <option value="il">חנויות בישראל בלבד</option>
-              <option value="intl">אתרים מחו״ל בלבד</option>
+              <option value="intl">אמזון ועלי אקספרס</option>
             </select>
             <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 font-medium">
               <input id="chkFilterAccessories" type="checkbox" checked class="rounded text-blue-600" />
@@ -420,7 +421,7 @@
       { id: 'pharma', label: 'פארם וטיפוח' },
       { id: 'fashion', label: 'אופנה וספורט' },
       { id: 'kids_pets', label: 'ספרים, ילדים וחיות' },
-      { id: 'intl', label: 'חו״ל' }
+      { id: 'intl', label: 'אמזון ועלי אקספרס' }
     ];
 
     // 160+ חנויות מובילות בישראל ובעולם עם קישורי חיפוש ישירים
@@ -602,23 +603,11 @@
       ['הפיראט האדום', 'kids_pets', 'צעצועים', 'https://www.pirat.co.il/search?q={q}'],
       ['בייבי סטאר', 'kids_pets', 'עגלות ותינוקות', 'https://www.baby-star.co.il/search?q={q}'],
 
-      // חו"ל ומשלוח לישראל (16)
+      // חו"ל — אמזון ועלי אקספרס בלבד
       ['Amazon (משלוח לישראל)', 'intl', 'יבוא אישי', 'https://www.amazon.com/s?k={q}'],
       ['Amazon UK', 'intl', 'אירופה / אנגליה', 'https://www.amazon.co.uk/s?k={q}'],
       ['Amazon Germany', 'intl', 'מתאים לחשמל בארץ', 'https://www.amazon.de/s?k={q}'],
-      ['AliExpress', 'intl', 'זול מסין', 'https://www.aliexpress.com/wholesale?SearchText={q}'],
-      ['eBay', 'intl', 'חדש ומשומש', 'https://www.ebay.com/sch/i.html?_nkw={q}'],
-      ['Temu', 'intl', 'דילים מסין', 'https://www.temu.com/search_result.html?search_key={q}'],
-      ['Shein', 'intl', 'אופנה ובית', 'https://www.shein.com/pdsearch/{q}/'],
-      ['iHerb', 'intl', 'ויטמינים ופארם', 'https://il.iherb.com/search?kw={q}'],
-      ['ASOS', 'intl', 'אופנה מאנגליה', 'https://www.asos.com/search/?q={q}'],
-      ['Next Israel', 'intl', 'בגדי ילדים ומשפחה', 'https://www.next.co.il/he/search?w={q}'],
-      ['Newegg', 'intl', 'חומרת מחשב', 'https://www.newegg.com/p/pl?d={q}'],
-      ['B&H Photo Video', 'intl', 'צילום ואודיו', 'https://www.bhphotovideo.com/c/search?q={q}'],
-      ['Banggood', 'intl', 'גאדג׳טים', 'https://www.banggood.com/search/{q}.html'],
-      ['Etsy', 'intl', 'עבודת יד ומתנות', 'https://www.etsy.com/search?q={q}'],
-      ['Lookfantastic', 'intl', 'טיפוח ובשמים', 'https://www.lookfantastic.com/elysium.search?search={q}'],
-      ['Strawberrynet', 'intl', 'בישום מוזל', 'https://www.strawberrynet.com/en-il/search/?q={q}']
+      ['AliExpress', 'intl', 'זול מסין', 'https://www.aliexpress.com/wholesale?SearchText={q}']
     ];
 
     const ISRAELI_SITES = RAW_STORES.map(([name, cat, desc, tpl]) => ({
@@ -878,7 +867,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-extrabold text-slate-400">#${idx + 1}</span>
                   <h3 class="text-sm font-extrabold text-slate-900">${o.store}</h3>
-                  ${o.isIsraeli ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">חנות בישראל</span>' : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">חו״ל / כללי</span>'}
+                  ${o.isIsraeli ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">חנות בישראל</span>' : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">אמזון / עלי אקספרס</span>'}
                 </div>
                 <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 shrink-0">ציון ${o.valueScore}/100</span>
               </div>
@@ -1155,11 +1144,66 @@
         document.getElementById('weightsPanel').classList.toggle('hidden');
       });
 
+      const AUTOCOMPLETE_TERMS = [
+        'Xbox Series X', 'Xbox Series S', 'Xbox Wireless Controller', 'Xbox Game Pass',
+        'PlayStation 5 Slim', 'PlayStation 5 Pro', 'PlayStation Portal', 'DualSense Controller',
+        'Nintendo Switch OLED', 'Steam Deck OLED',
+        'iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone 15', 'iPad Air', 'MacBook Air M3',
+        'Samsung Galaxy S24 Ultra', 'Samsung Galaxy A55', 'AirPods Pro 2',
+        'Sony WH-1000XM5', 'JBL Charge 5', 'Bose QuietComfort Ultra',
+        'כרטיס מסך RTX 4070', 'מסך גיימינג 27 אינץ׳', 'מקלדת מכנית גיימינג', 'עכבר גיימינג Logitech',
+        'כיסא גיימינג', 'שולחן גיימינג',
+        'Ninja Foodi Grill', 'Ninja Creami', 'Dyson V15', 'Roborock S8',
+        'מכונת קפה Nespresso', 'מקרר Samsung', 'מכונת כביסה Bosch', 'טלוויזיה LG OLED',
+        'נעלי ריצה Nike Pegasus', 'נעלי ריצה Hoka', 'נעלי Adidas Samba',
+        'בושם Dior Sauvage', 'La Roche-Posay', 'שמן זית כתית מעולה', 'מזון לכלבים'
+      ];
+
       const searchInput = document.getElementById('searchInput');
+      const acList = document.getElementById('autocompleteList');
+
+      function renderAutocomplete(val) {
+        const q = val.trim().toLowerCase();
+        if (!q) {
+          acList.classList.add('hidden');
+          acList.innerHTML = '';
+          return;
+        }
+        const matches = AUTOCOMPLETE_TERMS.filter(t => t.toLowerCase().includes(q)).slice(0, 7);
+        if (!matches.length) {
+          acList.classList.add('hidden');
+          acList.innerHTML = '';
+          return;
+        }
+        acList.innerHTML = matches.map(m => `
+          <button type="button" data-ac="${m}" class="ac-item w-full text-right px-4 py-2.5 text-sm hover:bg-blue-50 flex items-center justify-between gap-2 transition">
+            <span class="font-medium text-slate-800">${m}</span>
+            <i data-lucide="arrow-up-left" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+        `).join('');
+        acList.classList.remove('hidden');
+        lucide.createIcons();
+        acList.querySelectorAll('.ac-item').forEach(btn => {
+          btn.addEventListener('click', () => {
+            searchInput.value = btn.dataset.ac;
+            state.query = btn.dataset.ac;
+            clearBtn.classList.remove('hidden');
+            acList.classList.add('hidden');
+            runLiveSearchIfConnected();
+          });
+        });
+      }
+
+      document.addEventListener('click', (e) => {
+        if (!searchInput.contains(e.target) && !acList.contains(e.target)) {
+          acList.classList.add('hidden');
+        }
+      });
       const clearBtn = document.getElementById('btnClearSearch');
       searchInput.addEventListener('input', () => {
         state.query = searchInput.value;
         clearBtn.classList.toggle('hidden', !state.query);
+        renderAutocomplete(state.query);
         if (state.activeTab === 'launcher') renderLauncher();
       });
 

@@ -25,13 +25,41 @@ const TRUSTED_ISRAELI_STORES = [
   'טויס אר אס', 'גוד פארם', 'be פארם', 'אפריל', 'גילטי', 'guilty',
   'ללין', 'laline', 'sabon', 'וואלה שופס', 'wallashops', 'גרו', 'groo',
   'הייטקזון', 'htzone', 'lastprice', 'לאסטפרייס', 'אולסייל', 'olsale',
-  'camera', 'ארליך', 'erlich', 'mdk', 'בסט מובייל', 'bestmobile', 'ksp.co.il'
+  'camera', 'ארליך', 'erlich', 'mdk', 'בסט מובייל', 'bestmobile', 'enosh', 'vgs'
+];
+
+const ACCESSORY_KEYWORDS = [
+  'כיסוי', 'מגן', 'מדבקה', 'נרתיק', 'כבל', 'מעמד', 'מטען', 'תיק ל',
+  'שלט', 'בקר', 'משחק ל', 'אוזניות ל', 'סוללה ל', 'רצועה ל',
+  'case', 'cover', 'skin', 'sticker', 'cable', 'stand', 'charger', 'dock',
+  'controller', 'dualsense', 'protector', 'tempered glass', 'bag for', 'mount'
 ];
 
 function isTrustedIsraeli(storeName, url) {
   const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
   if (hay.includes('.co.il') || hay.includes('.org.il')) return true;
   return TRUSTED_ISRAELI_STORES.some(k => hay.includes(k));
+}
+
+function isAllowedForeignStore(storeName, url) {
+  const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
+  return hay.includes('amazon') || hay.includes('aliexpress');
+}
+
+function isIrrelevantAccessory(title, query) {
+  const t = (title || '').toLowerCase();
+  const q = (query || '').toLowerCase();
+  // אם המשתמש עצמו חיפש אביזר, אל תסנן אביזרים
+  const userAskedForAccessory = ACCESSORY_KEYWORDS.some(k => q.includes(k));
+  if (userAskedForAccessory) return false;
+
+  // אם הכותרת מכילה מילת אביזר ברורה
+  if (ACCESSORY_KEYWORDS.some(k => t.includes(k))) return true;
+  // ביטויים של התאמה ("מתאים ל...", "עבור...")
+  if (t.includes('מתאים ל') || t.includes('עבור ') || t.includes('for ps5') || t.includes('for playstation') || t.includes('for xbox')) {
+    return true;
+  }
+  return false;
 }
 
 function parsePrice(raw) {
@@ -64,17 +92,25 @@ function mapShoppingItems(items, query) {
       const price = item.extracted_price ? Math.round(item.extracted_price) : parsePrice(item.price);
       if (!price || price <= 0) return null;
       const store = item.source || 'חנות אונליין';
+      const title = item.title || query;
       const url = item.link || item.product_link || `https://www.zap.co.il/search.aspx?keyword=${encodeURIComponent(query)}`;
       const isIL = isTrustedIsraeli(store, url);
+
+      // הסר חנויות מחו"ל שאינן Amazon או AliExpress
+      if (!isIL && !isAllowedForeignStore(store, url)) return null;
+
+      // סנן אביזרים לא קשורים כשהמשתמש חיפש את המוצר הראשי
+      if (isIrrelevantAccessory(title, query)) return null;
+
       return {
         id: `offer-${idx}-${Date.now()}`,
         store,
-        title: item.title || query,
+        title,
         price,
-        shipping: item.delivery && String(item.delivery).includes('חינם') ? 0 : 0,
+        shipping: 0,
         shippingNote: item.delivery || '',
         days: isIL ? 2 : 7,
-        rating: item.rating || (isIL ? 4.6 : 4.3),
+        rating: item.rating || (isIL ? 4.6 : 4.4),
         reviews: item.reviews || 20,
         warranty: isIL ? 12 : 6,
         official: isIL,
@@ -110,7 +146,7 @@ app.get('/api/search', async (req, res) => {
   try {
     let offers = [];
 
-    // ניסיון 1: Google Shopping בישראל (עד 40 תוצאות)
+    // ניסיון 1: Google Shopping בישראל
     try {
       const shopData = await fetchSerpApi({
         engine: 'google_shopping',
@@ -154,6 +190,8 @@ app.get('/api/search', async (req, res) => {
             domain = new URL(item.link).hostname.replace(/^www\./, '');
           } catch (e) {}
           const isIL = isTrustedIsraeli(domain, item.link);
+          if (!isIL && !isAllowedForeignStore(domain, item.link)) return null;
+          if (isIrrelevantAccessory(item.title, query)) return null;
           return {
             id: `org-${idx}-${Date.now()}`,
             store: domain,
@@ -184,7 +222,7 @@ app.get('/api/search', async (req, res) => {
       name: query,
       category: 'all',
       emoji: '🔎',
-      summary: `נמצאו ${offers.length} הצעות מחיר חיות מחנויות ברשת`,
+      summary: `נמצאו ${offers.length} הצעות מחיר חיות מחנויות בארץ (ומאמזון/עלי אקספרס)`,
       isLive: true,
       offers
     };

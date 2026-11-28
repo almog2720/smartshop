@@ -889,9 +889,15 @@
 
       const hasAnyFilter = Object.values(state.specFilters).some(Boolean) || Boolean(state.maxPriceFilter);
 
+      const isPcQuery = /מחשב|לפטופ|גיימינג|pc|laptop/i.test(state.activeProduct?.name || '');
+      const pcQuickSpecs = isPcQuery ? ['RTX 4060', 'RTX 4070', 'RTX 5070', 'RTX 5080', '32GB RAM'].map(sp =>
+        `<button type="button" data-quick-spec="${sp}" class="quick-spec-btn px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">+ ${sp}</button>`
+      ).join('') : '';
+
       bar.innerHTML = `
         <span class="text-[11px] font-bold text-slate-400 ml-1 shrink-0">סינון מפרט:</span>
         ${selectsHTML}
+        ${pcQuickSpecs}
         <input id="maxPriceInput" type="number" min="0" placeholder="עד מחיר ₪" value="${state.maxPriceFilter || ''}" class="w-28 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500" />
         ${hasAnyFilter ? '<button id="btnClearSpecFilters" type="button" class="text-xs font-bold text-rose-600 hover:underline px-1.5">נקה מסננים</button>' : ''}
       `;
@@ -918,6 +924,17 @@
               }
             } catch (err) {}
           }
+        });
+      });
+
+      bar.querySelectorAll('.quick-spec-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sp = btn.dataset.quickSpec;
+          const baseName = (state.activeProduct?.name || state.query).replace(/\b(RTX|GTX)\s*\d{4}|32GB RAM/gi, '').trim();
+          const newQ = `${baseName} ${sp}`.trim();
+          document.getElementById('searchInput').value = newQ;
+          state.query = newQ;
+          runLiveSearchIfConnected();
         });
       });
 

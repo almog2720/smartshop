@@ -414,7 +414,7 @@ app.get('/api/health', (req, res) => {
 });
 
 const searchCache = new Map();
-const CACHE_TTL_MS = 15 * 60 * 1000;
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
 app.get('/api/search', async (req, res) => {
   const query = (req.query.q || '').trim();
@@ -435,25 +435,49 @@ app.get('/api/search', async (req, res) => {
   }
 
   try {
+    const hasModelNumber = /\d{2,}/.test(query) || /\b(pro|max|ultra|plus|mini|slim|oled|rtx|gtx|rx|m[1-4])\b/i.test(query);
+    const qLower = query.toLowerCase();
+
+    // בקטגוריות רחבות (כמו "מחשב גיימינג" בלי דגם ספציפי), הרץ כמה חיפושי מפרט במקביל לאיסוף עשרות דגמים
+    let shopQueries = [query];
+    if (!hasModelNumber) {
+      if (/מחשב|לפטופ|pc|laptop/i.test(qLower)) {
+        shopQueries = [query, `${query} RTX 4060`, `${query} RTX 4070`, `${query} RTX 5070`, `${query} RTX 5080`];
+      } else if (/טלוויזיה|tv/i.test(qLower)) {
+        shopQueries = [query, `${query} 55`, `${query} 65`, `${query} OLED`, `${query} QLED`];
+      } else if (/שואב אבק|שואב/i.test(qLower)) {
+        shopQueries = [query, `${query} Dyson`, `${query} Roborock`, `${query} Shark`];
+      }
+    }
+
     const hasShortModelToken = query.split(/\s+/).some(w => w.length <= 2 || /^\d+$/.test(w));
     const webQuery = (hasShortModelToken && query.includes(' ')) ? `"${query}" מחיר` : `${query} מחיר`;
 
-    // הרצה במקביל של Google Shopping (עד 100) + חיפוש גוגל ישראל (עד 100) למקסימום חנויות ומבחר
-    const [shopRes, webRes] = await Promise.allSettled([
-      fetchSerpApi({ engine: 'google_shopping', q: query, gl: 'il', hl: 'he', num: 100 }),
+    // הרצה במקביל של כל שאילתות ה-Shopping + חיפוש גוגל ישראל
+    const shopPromises = shopQueries.map(sq =>
+      fetchSerpApi({ engine: 'google_shopping', q: sq, gl: 'il', hl: 'he', num: 100 })
+    );
+    const allResults = await Promise.allSettled([
+      ...shopPromises,
       fetchSerpApi({ engine: 'google', q: webQuery, gl: 'il', hl: 'he', num: 100 })
     ]);
 
+    const webRes = allResults[allResults.length - 1];
+    const shopResults = allResults.slice(0, shopQueries.length);
+
     let offers = [];
-    if (shopRes.status === 'fulfilled') {
-      const shopData = shopRes.value;
-      const rawShop = [
-        ...(shopData.shopping_results || []),
-        ...(shopData.inline_shopping_results || []),
-        ...(shopData.immersive_products || [])
-      ];
-      offers = mapShoppingItems(rawShop, query);
-    }
+    shopResults.forEach((resItem, idx) => {
+      if (resItem.status === 'fulfilled') {
+        const shopData = resItem.value;
+        const rawShop = [
+          ...(shopData.shopping_results || []),
+          ...(shopData.inline_shopping_results || []),
+          ...(shopData.immersive_products || [])
+        ];
+        // השתמש בשאילתה הראשית לסינון כדי לשמור על כל הדגמים
+        offers.push(...mapShoppingItems(rawShop, shopQueries[idx]));
+      }
+    });
 
     if (webRes.status === 'fulfilled') {
       const webData = webRes.value;
@@ -480,9 +504,17 @@ app.get('/api/search', async (req, res) => {
           if (!price || price <= 0) return null;
 
           let domain = 'חנות ברשת';
+          let pathname = '';
           try {
-            domain = new URL(item.link).hostname.replace(/^www\./, '');
+            const u = new URL(item.link);
+            domain = u.hostname.replace(/^www\./, '');
+            pathname = u.pathname.toLowerCase();
           } catch (e) {}
+
+          // דלג על דפי קטגוריה/חיפוש/דף בית שלוקחים לכל המוצרים במקום למוצר אחד
+          if (!pathname || pathname === '/' || /\/(?:cat|category|categories|collection|collections|search|tag|brand)\b/i.test(pathname)) {
+            return null;
+          }
 
           const isIL = isIsraeliStore(domain, item.link);
           const foreignBrand = getForeignBrand(domain, item.link);
@@ -518,15 +550,16 @@ app.get('/api/search', async (req, res) => {
         })
         .filter(Boolean);
 
-      const combined = [...offers, ...inlineShop, ...organicOffers];
-      const seen = new Set();
-      offers = combined.filter(o => {
-        const key = `${o.store.toLowerCase()}-${o.title.toLowerCase().slice(0, 40)}-${o.price}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
+      offers.push(...inlineShop, ...organicOffers);
     }
+
+    const seen = new Set();
+    offers = offers.filter(o => {
+      const key = `${o.store.toLowerCase()}-${o.title.toLowerCase().slice(0, 40)}-${o.price}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 
     offers = filterPriceOutliers(offers);
 

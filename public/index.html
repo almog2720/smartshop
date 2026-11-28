@@ -870,7 +870,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-extrabold text-slate-400">#${idx + 1}</span>
                   <h3 class="text-sm font-extrabold text-slate-900">${o.store}</h3>
-                  ${o.isIsraeli ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">חנות בישראל</span>' : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">אמזון / עלי אקספרס</span>'}
+                  ${o.isIsraeli ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">חנות בישראל</span>' : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">${o.foreignBrand || (o.store.toLowerCase().includes('ali') ? 'AliExpress' : 'Amazon')}</span>`}
                 </div>
                 <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 shrink-0">ציון ${o.valueScore}/100</span>
               </div>

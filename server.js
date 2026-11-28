@@ -14,8 +14,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 const TRUSTED_ISRAELI_STORES = [
   'ksp', 'ivory', 'אייבורי', 'bug', 'באג', 'zap', 'זאפ', 'azrieli', 'עזריאלי',
   'shufersal', 'שופרסל', 'super-pharm', 'סופר-פארם', 'סופר פארם', 'terminal x', 'terminalx',
-  'מחסני חשמל', 'payngo', 'א.ל.מ', 'alm', 'שקם אלקטריק', 'טרקלין חשמל',
-  'tms', 'plonter', 'פלונטר', 'wellcom', 'startpc', 'rsm', 'zigzag',
+  'מחסני חשמל', 'payngo', 'א.ל.מ', 'alm', 'שקם אלקטריק', 'טרקלין חשמל', 'אבי סופר',
+  'tms', 'plonter', 'פלונטר', 'wellcom', 'startpc', 'rsm', 'zigzag', 'pc365', 'all4tech',
   'idigital', 'istore', 'gomobile', 'dynamica', 'דינמיקה', 'עולם הקולנוע',
   'הום סנטר', 'homecenter', 'ace', 'אייס', 'ikea', 'איקאה', 'רמי לוי',
   'יוחננוף', 'ויקטורי', 'חצי חינם', 'קרפור', 'אושר עד', 'טיב טעם',
@@ -25,24 +25,23 @@ const TRUSTED_ISRAELI_STORES = [
   'טויס אר אס', 'גוד פארם', 'be פארם', 'אפריל', 'גילטי', 'guilty',
   'ללין', 'laline', 'sabon', 'וואלה שופס', 'wallashops', 'גרו', 'groo',
   'הייטקזון', 'htzone', 'lastprice', 'לאסטפרייס', 'אולסייל', 'olsale',
-  'camera', 'ארליך', 'erlich', 'mdk', 'בסט מובייל', 'bestmobile', 'enosh', 'vgs',
-  'פרטנר', 'partner', 'פלאפון', 'pelephone', 'סלקום', 'cellcom', 'hot mobile', 'אלוף הסלולר'
+  'camera', 'ארליך', 'erlich', 'mdk', 'בסט מובייל', 'bestmobile', 'enosh', 'אנוש', 'vgs',
+  'dominator', 'gamerzone', 'פרטנר', 'partner', 'פלאפון', 'pelephone', 'סלקום', 'cellcom',
+  'hot mobile', 'אלוף הסלולר', 'גאדג׳ט', 'gadget', 'kamale', 'ret.co.il', 'p1000',
+  'מובייל', 'סלולר', 'אלקטרוניקה', 'חשמל', 'גיימינג'
 ];
 
-// אתרי חו"ל להסרה (משאירים את כל חנויות ישראל + Amazon ו-AliExpress בלבד)
-const BLOCKED_FOREIGN_STORES = [
-  'ebay', 'temu', 'shein', 'wish', 'dhgate', 'banggood', 'etsy', 'asos',
-  'next.co', 'iherb', 'newegg', 'bhphotovideo', 'walmart', 'target.com',
-  'bestbuy', 'lookfantastic', 'strawberrynet', 'ubuy', 'desertcart', 'fruugo',
-  'lightinthebox', 'gearbest', 'geekbuying', 'joom', 'stockx', 'goat.com'
-];
-
-const ACCESSORY_KEYWORDS = [
-  'כיסוי', 'מגן', 'מדבקה', 'נרתיק', 'כבל', 'מעמד', 'מטען', 'תיק ל',
-  'שלט', 'בקר', 'משחק ל', 'סוללה ל', 'רצועה ל',
-  'case', 'cover', 'skin', 'sticker', 'cable', 'stand', 'charger', 'dock',
-  'controller', 'dualsense', 'protector', 'tempered glass', 'bag for', 'mount',
-  'gift card', 'כרטיס מתנה', 'שובר', 'קוד דיגיטלי', 'game pass'
+const ACCESSORY_AND_GAME_KEYWORDS = [
+  'כיסוי', 'מגן', 'מדבקה', 'נרתיק', 'כבל', 'מעמד', 'מטען', 'תיק ל', 'עטיפה', 'סיליקון',
+  'שלט', 'בקר', 'משחק', 'סוללה', 'רצועה', 'אוזניות', 'מיקרופון', 'קירור', 'מאוורר',
+  'כרטיס הרחבה', 'כרטיס זיכרון', 'הגה', 'דוושות', 'תיקון', 'השכרה', 'מעבדה',
+  'case', 'cover', 'skin', 'sticker', 'cable', 'stand', 'charger', 'dock', 'mount',
+  'controller', 'dualsense', 'protector', 'tempered glass', 'bag for', 'headset',
+  'cooling', 'fan', 'expansion card', 'battery', 'steering wheel', 'silicone', 'repair',
+  'gift card', 'כרטיס מתנה', 'שובר', 'קוד דיגיטלי', 'game pass', 'xbox live', 'psn',
+  'fc 24', 'fc 25', 'fc 26', 'fifa', 'gta', 'call of duty', 'minecraft', 'forza', 'halo',
+  'nba 2k', 'elden ring', 'hogwarts', 'spider-man', 'god of war', 'assassin', 'cyberpunk',
+  'diablo', 'starfield', 'red dead', 'witcher', 'resident evil', 'mortal kombat', 'tekken'
 ];
 
 const OUT_OF_STOCK_KEYWORDS = [
@@ -50,18 +49,19 @@ const OUT_OF_STOCK_KEYWORDS = [
   'out of stock', 'sold out', 'currently unavailable', 'unavailable'
 ];
 
-function isBlockedForeign(storeName, url) {
-  const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
-  if (hay.includes('amazon') || hay.includes('aliexpress')) return false;
-  return BLOCKED_FOREIGN_STORES.some(b => hay.includes(b));
-}
-
 function isIsraeliStore(storeName, url) {
   const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
   if (hay.includes('amazon') || hay.includes('aliexpress')) return false;
   if (hay.includes('.co.il') || hay.includes('.org.il')) return true;
-  if (/[\u0590-\u05FF]/.test(storeName || '')) return true; // שם חנות בעברית
+  if (/[\u0590-\u05FF]/.test(storeName || '')) return true;
   return TRUSTED_ISRAELI_STORES.some(k => hay.includes(k));
+}
+
+function getForeignBrand(storeName, url) {
+  const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
+  if (hay.includes('amazon')) return 'Amazon';
+  if (hay.includes('aliexpress')) return 'AliExpress';
+  return null;
 }
 
 function checkOutOfStock(...texts) {
@@ -69,15 +69,26 @@ function checkOutOfStock(...texts) {
   return OUT_OF_STOCK_KEYWORDS.some(k => hay.includes(k));
 }
 
-function isIrrelevantAccessory(title, query) {
+function isIrrelevantItem(title, query) {
   const t = (title || '').toLowerCase();
   const q = (query || '').toLowerCase();
-  const userAskedForAccessory = ACCESSORY_KEYWORDS.some(k => q.includes(k));
-  if (userAskedForAccessory) return false;
-  if (ACCESSORY_KEYWORDS.some(k => t.includes(k))) return true;
-  if (t.includes('מתאים ל') || t.includes('עבור ') || t.includes('for ps5') || t.includes('for playstation') || t.includes('for xbox') || t.includes('for iphone')) {
-    return true;
+
+  // אם המשתמש חיפש אביזר או משחק בעצמו, אל תסנן אותם
+  const userAskedForAccessory = ACCESSORY_AND_GAME_KEYWORDS.some(k => q.includes(k));
+  if (!userAskedForAccessory) {
+    if (ACCESSORY_AND_GAME_KEYWORDS.some(k => t.includes(k))) return true;
+    if (t.includes('מתאים ל') || t.includes('עבור ') || t.includes('for ps5') || t.includes('for playstation') || t.includes('for xbox') || t.includes('for iphone')) {
+      return true;
+    }
   }
+
+  // ודא שרוב מילות החיפוש אכן מופיעות בכותרת המוצר
+  const qWords = q.split(/\s+/).filter(w => w.length >= 2);
+  if (qWords.length >= 2) {
+    const matched = qWords.filter(w => t.includes(w)).length;
+    if (matched / qWords.length < 0.6) return true;
+  }
+
   return false;
 }
 
@@ -114,6 +125,24 @@ async function fetchSerpApi(params) {
   return data;
 }
 
+function filterPriceOutliers(offers, query) {
+  if (offers.length < 3) return offers;
+  const q = (query || '').toLowerCase();
+  const userAskedForAccessory = ACCESSORY_AND_GAME_KEYWORDS.some(k => q.includes(k));
+  if (userAskedForAccessory) return offers;
+
+  const sorted = [...offers].map(o => o.price).sort((a, b) => a - b);
+  // אחוזון 75 מייצג את מחיר המוצר האמיתי גם אם השתרבבו פריטים זולים
+  const p75 = sorted[Math.floor(sorted.length * 0.75)];
+  if (p75 >= 800) {
+    return offers.filter(o => o.price >= p75 * 0.45);
+  }
+  if (p75 >= 200) {
+    return offers.filter(o => o.price >= p75 * 0.30);
+  }
+  return offers;
+}
+
 function mapShoppingItems(items, query) {
   return (items || [])
     .map((item, idx) => {
@@ -123,15 +152,18 @@ function mapShoppingItems(items, query) {
       const title = item.title || query;
       const url = item.link || item.product_link || `https://www.zap.co.il/search.aspx?keyword=${encodeURIComponent(query)}`;
 
-      if (isBlockedForeign(store, url)) return null;
-      if (isIrrelevantAccessory(title, query)) return null;
-
       const isIL = isIsraeliStore(store, url);
+      const foreignBrand = getForeignBrand(store, url);
+
+      // רק חנויות ישראליות, Amazon או AliExpress — כל שאר אתרי חו"ל נזרקים!
+      if (!isIL && !foreignBrand) return null;
+      if (isIrrelevantItem(title, query)) return null;
+
       const outOfStock = checkOutOfStock(title, item.snippet, item.delivery, item.availability, item.tag);
 
       return {
         id: `offer-${idx}-${Date.now()}`,
-        store,
+        store: foreignBrand || store,
         title,
         price,
         shipping: 0,
@@ -142,6 +174,7 @@ function mapShoppingItems(items, query) {
         warranty: isIL ? 12 : 6,
         official: isIL,
         isIsraeli: isIL,
+        foreignBrand,
         outOfStock,
         url
       };
@@ -192,7 +225,7 @@ app.get('/api/search', async (req, res) => {
       console.warn('google_shopping fallback:', shopErr.message);
     }
 
-    // 2. השלמה מחיפוש Google ישראל רגיל (כולל חילוץ מחיר מתוך snippet ו-rich_snippet)
+    // 2. השלמה מחיפוש Google ישראל רגיל
     if (offers.length < 15) {
       const webData = await fetchSerpApi({
         engine: 'google',
@@ -223,15 +256,16 @@ app.get('/api/search', async (req, res) => {
             domain = new URL(item.link).hostname.replace(/^www\./, '');
           } catch (e) {}
 
-          if (isBlockedForeign(domain, item.link)) return null;
-          if (isIrrelevantAccessory(item.title, query)) return null;
-
           const isIL = isIsraeliStore(domain, item.link);
+          const foreignBrand = getForeignBrand(domain, item.link);
+          if (!isIL && !foreignBrand) return null;
+          if (isIrrelevantItem(item.title, query)) return null;
+
           const outOfStock = checkOutOfStock(item.title, item.snippet, extTop && extTop.availability);
 
           return {
             id: `org-${idx}-${Date.now()}`,
-            store: domain,
+            store: foreignBrand || domain,
             title: item.title || query,
             price,
             shipping: 0,
@@ -242,6 +276,7 @@ app.get('/api/search', async (req, res) => {
             warranty: 12,
             official: isIL,
             isIsraeli: isIL,
+            foreignBrand,
             outOfStock,
             url: item.link
           };
@@ -257,6 +292,8 @@ app.get('/api/search', async (req, res) => {
         return true;
       });
     }
+
+    offers = filterPriceOutliers(offers, query);
 
     if (!offers.length) {
       return res.json({ query, products: [] });

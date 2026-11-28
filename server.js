@@ -13,7 +13,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const TRUSTED_ISRAELI_STORES = [
   'ksp', 'ivory', 'אייבורי', 'bug', 'באג', 'zap', 'זאפ', 'azrieli', 'עזריאלי',
-  'shufersal', 'שופרסל', 'super-pharm', 'סופר-פארם', 'terminal x', 'terminalx',
+  'shufersal', 'שופרסל', 'super-pharm', 'סופר-פארם', 'סופר פארם', 'terminal x', 'terminalx',
   'מחסני חשמל', 'payngo', 'א.ל.מ', 'alm', 'שקם אלקטריק', 'טרקלין חשמל',
   'tms', 'plonter', 'פלונטר', 'wellcom', 'startpc', 'rsm', 'zigzag',
   'idigital', 'istore', 'gomobile', 'dynamica', 'דינמיקה', 'עולם הקולנוע',
@@ -25,38 +25,57 @@ const TRUSTED_ISRAELI_STORES = [
   'טויס אר אס', 'גוד פארם', 'be פארם', 'אפריל', 'גילטי', 'guilty',
   'ללין', 'laline', 'sabon', 'וואלה שופס', 'wallashops', 'גרו', 'groo',
   'הייטקזון', 'htzone', 'lastprice', 'לאסטפרייס', 'אולסייל', 'olsale',
-  'camera', 'ארליך', 'erlich', 'mdk', 'בסט מובייל', 'bestmobile', 'enosh', 'vgs'
+  'camera', 'ארליך', 'erlich', 'mdk', 'בסט מובייל', 'bestmobile', 'enosh', 'vgs',
+  'פרטנר', 'partner', 'פלאפון', 'pelephone', 'סלקום', 'cellcom', 'hot mobile', 'אלוף הסלולר'
+];
+
+// אתרי חו"ל להסרה (משאירים את כל חנויות ישראל + Amazon ו-AliExpress בלבד)
+const BLOCKED_FOREIGN_STORES = [
+  'ebay', 'temu', 'shein', 'wish', 'dhgate', 'banggood', 'etsy', 'asos',
+  'next.co', 'iherb', 'newegg', 'bhphotovideo', 'walmart', 'target.com',
+  'bestbuy', 'lookfantastic', 'strawberrynet', 'ubuy', 'desertcart', 'fruugo',
+  'lightinthebox', 'gearbest', 'geekbuying', 'joom', 'stockx', 'goat.com'
 ];
 
 const ACCESSORY_KEYWORDS = [
   'כיסוי', 'מגן', 'מדבקה', 'נרתיק', 'כבל', 'מעמד', 'מטען', 'תיק ל',
-  'שלט', 'בקר', 'משחק ל', 'אוזניות ל', 'סוללה ל', 'רצועה ל',
+  'שלט', 'בקר', 'משחק ל', 'סוללה ל', 'רצועה ל',
   'case', 'cover', 'skin', 'sticker', 'cable', 'stand', 'charger', 'dock',
-  'controller', 'dualsense', 'protector', 'tempered glass', 'bag for', 'mount'
+  'controller', 'dualsense', 'protector', 'tempered glass', 'bag for', 'mount',
+  'gift card', 'כרטיס מתנה', 'שובר', 'קוד דיגיטלי', 'game pass'
 ];
 
-function isTrustedIsraeli(storeName, url) {
+const OUT_OF_STOCK_KEYWORDS = [
+  'אזל המלאי', 'אזל מהמלאי', 'לא במלאי', 'חסר במלאי', 'אין במלאי',
+  'out of stock', 'sold out', 'currently unavailable', 'unavailable'
+];
+
+function isBlockedForeign(storeName, url) {
   const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
+  if (hay.includes('amazon') || hay.includes('aliexpress')) return false;
+  return BLOCKED_FOREIGN_STORES.some(b => hay.includes(b));
+}
+
+function isIsraeliStore(storeName, url) {
+  const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
+  if (hay.includes('amazon') || hay.includes('aliexpress')) return false;
   if (hay.includes('.co.il') || hay.includes('.org.il')) return true;
+  if (/[\u0590-\u05FF]/.test(storeName || '')) return true; // שם חנות בעברית
   return TRUSTED_ISRAELI_STORES.some(k => hay.includes(k));
 }
 
-function isAllowedForeignStore(storeName, url) {
-  const hay = `${storeName || ''} ${url || ''}`.toLowerCase();
-  return hay.includes('amazon') || hay.includes('aliexpress');
+function checkOutOfStock(...texts) {
+  const hay = texts.filter(Boolean).join(' ').toLowerCase();
+  return OUT_OF_STOCK_KEYWORDS.some(k => hay.includes(k));
 }
 
 function isIrrelevantAccessory(title, query) {
   const t = (title || '').toLowerCase();
   const q = (query || '').toLowerCase();
-  // אם המשתמש עצמו חיפש אביזר, אל תסנן אביזרים
   const userAskedForAccessory = ACCESSORY_KEYWORDS.some(k => q.includes(k));
   if (userAskedForAccessory) return false;
-
-  // אם הכותרת מכילה מילת אביזר ברורה
   if (ACCESSORY_KEYWORDS.some(k => t.includes(k))) return true;
-  // ביטויים של התאמה ("מתאים ל...", "עבור...")
-  if (t.includes('מתאים ל') || t.includes('עבור ') || t.includes('for ps5') || t.includes('for playstation') || t.includes('for xbox')) {
+  if (t.includes('מתאים ל') || t.includes('עבור ') || t.includes('for ps5') || t.includes('for playstation') || t.includes('for xbox') || t.includes('for iphone')) {
     return true;
   }
   return false;
@@ -68,6 +87,15 @@ function parsePrice(raw) {
   const cleaned = String(raw).replace(/,/g, '').replace(/[^\d.]/g, '');
   const num = parseFloat(cleaned);
   return Number.isFinite(num) ? Math.round(num) : 0;
+}
+
+function extractShekelPriceFromText(text) {
+  if (!text) return 0;
+  const m1 = text.match(/₪\s*([\d,]{2,7})/);
+  if (m1) return parsePrice(m1[1]);
+  const m2 = text.match(/([\d,]{2,7})\s*(?:₪|ש"ח|ש״ח|שקל)/);
+  if (m2) return parsePrice(m2[1]);
+  return 0;
 }
 
 async function fetchSerpApi(params) {
@@ -94,13 +122,12 @@ function mapShoppingItems(items, query) {
       const store = item.source || 'חנות אונליין';
       const title = item.title || query;
       const url = item.link || item.product_link || `https://www.zap.co.il/search.aspx?keyword=${encodeURIComponent(query)}`;
-      const isIL = isTrustedIsraeli(store, url);
 
-      // הסר חנויות מחו"ל שאינן Amazon או AliExpress
-      if (!isIL && !isAllowedForeignStore(store, url)) return null;
-
-      // סנן אביזרים לא קשורים כשהמשתמש חיפש את המוצר הראשי
+      if (isBlockedForeign(store, url)) return null;
       if (isIrrelevantAccessory(title, query)) return null;
+
+      const isIL = isIsraeliStore(store, url);
+      const outOfStock = checkOutOfStock(title, item.snippet, item.delivery, item.availability, item.tag);
 
       return {
         id: `offer-${idx}-${Date.now()}`,
@@ -115,6 +142,7 @@ function mapShoppingItems(items, query) {
         warranty: isIL ? 12 : 6,
         official: isIL,
         isIsraeli: isIL,
+        outOfStock,
         url
       };
     })
@@ -146,7 +174,7 @@ app.get('/api/search', async (req, res) => {
   try {
     let offers = [];
 
-    // ניסיון 1: Google Shopping בישראל
+    // 1. Google Shopping בישראל
     try {
       const shopData = await fetchSerpApi({
         engine: 'google_shopping',
@@ -164,8 +192,8 @@ app.get('/api/search', async (req, res) => {
       console.warn('google_shopping fallback:', shopErr.message);
     }
 
-    // ניסיון 2 (Fallback): חיפוש Google רגיל בישראל
-    if (!offers.length) {
+    // 2. השלמה מחיפוש Google ישראל רגיל (כולל חילוץ מחיר מתוך snippet ו-rich_snippet)
+    if (offers.length < 15) {
       const webData = await fetchSerpApi({
         engine: 'google',
         q: `${query} מחיר`,
@@ -181,17 +209,26 @@ app.get('/api/search', async (req, res) => {
 
       const organicOffers = (webData.organic_results || [])
         .map((item, idx) => {
-          const ext = item.rich_snippet && item.rich_snippet.top && item.rich_snippet.top.detected_extensions;
-          const rawPrice = ext && (ext.price || ext.currency);
-          const price = parsePrice(rawPrice);
+          const extTop = item.rich_snippet && item.rich_snippet.top && item.rich_snippet.top.detected_extensions;
+          const extBot = item.rich_snippet && item.rich_snippet.bottom && item.rich_snippet.bottom.detected_extensions;
+          const rawPrice = (extTop && (extTop.price || extTop.currency)) || (extBot && (extBot.price || extBot.currency));
+          let price = parsePrice(rawPrice);
+          if (!price) {
+            price = extractShekelPriceFromText(`${item.title || ''} ${item.snippet || ''}`);
+          }
           if (!price || price <= 0) return null;
+
           let domain = 'חנות ברשת';
           try {
             domain = new URL(item.link).hostname.replace(/^www\./, '');
           } catch (e) {}
-          const isIL = isTrustedIsraeli(domain, item.link);
-          if (!isIL && !isAllowedForeignStore(domain, item.link)) return null;
+
+          if (isBlockedForeign(domain, item.link)) return null;
           if (isIrrelevantAccessory(item.title, query)) return null;
+
+          const isIL = isIsraeliStore(domain, item.link);
+          const outOfStock = checkOutOfStock(item.title, item.snippet, extTop && extTop.availability);
+
           return {
             id: `org-${idx}-${Date.now()}`,
             store: domain,
@@ -200,17 +237,25 @@ app.get('/api/search', async (req, res) => {
             shipping: 0,
             shippingNote: '',
             days: isIL ? 2 : 7,
-            rating: (ext && ext.rating) || 4.5,
-            reviews: (ext && ext.reviews) || 15,
+            rating: (extTop && extTop.rating) || (extBot && extBot.rating) || 4.5,
+            reviews: (extTop && extTop.reviews) || (extBot && extBot.reviews) || 15,
             warranty: 12,
             official: isIL,
             isIsraeli: isIL,
+            outOfStock,
             url: item.link
           };
         })
         .filter(Boolean);
 
-      offers = [...inlineShop, ...organicOffers];
+      const combined = [...offers, ...inlineShop, ...organicOffers];
+      const seen = new Set();
+      offers = combined.filter(o => {
+        const key = `${o.store.toLowerCase()}-${o.price}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
     }
 
     if (!offers.length) {

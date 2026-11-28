@@ -786,12 +786,13 @@
         const speedScore = Math.max(40, 100 - (Math.max(0, Number(o.days || 3) - 1) * 7));
         const trustScore = o.isIsraeli ? 96 : 68;
 
-        const weighted = (
+        let weighted = (
           priceScore * state.weights.price +
           ratingScore * state.weights.rating +
           speedScore * state.weights.speed +
           trustScore * state.weights.trust
         ) / wSum;
+        if (o.outOfStock) weighted = Math.max(10, weighted - 35);
 
         return { ...o, total, valueScore: Math.round(weighted) };
       });
@@ -851,9 +852,11 @@
 
       emptyEl.classList.add('hidden');
 
-      const bestValueId = [...offers].sort((a, b) => b.valueScore - a.valueScore)[0]?.id;
-      const cheapestId = [...offers].sort((a, b) => a.total - b.total)[0]?.id;
-      const topRatedId = [...offers].sort((a, b) => b.rating - a.rating)[0]?.id;
+      const inStockOffers = offers.filter(o => !o.outOfStock);
+      const pool = inStockOffers.length ? inStockOffers : offers;
+      const bestValueId = [...pool].sort((a, b) => b.valueScore - a.valueScore)[0]?.id;
+      const cheapestId = [...pool].sort((a, b) => a.total - b.total)[0]?.id;
+      const topRatedId = [...pool].sort((a, b) => b.rating - a.rating)[0]?.id;
 
       listEl.innerHTML = offers.map((o, idx) => {
         const isBest = o.id === bestValueId;
@@ -873,9 +876,10 @@
               </div>
 
               <div class="flex items-center gap-1.5 flex-wrap">
-                ${isBest ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">🏆 הכי משתלם</span>' : ''}
-                ${isCheapest ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">💸 הכי זול</span>' : ''}
-                ${isTopRated ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white">⭐ דירוג שיא</span>' : ''}
+                ${o.outOfStock ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white">אזל המלאי</span>' : ''}
+                ${!o.outOfStock && isBest ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">🏆 הכי משתלם</span>' : ''}
+                ${!o.outOfStock && isCheapest ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">💸 הכי זול</span>' : ''}
+                ${!o.outOfStock && isTopRated ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white">⭐ דירוג שיא</span>' : ''}
               </div>
 
               ${o.title ? `<p class="text-xs text-slate-600 line-clamp-2">${o.title}</p>` : ''}

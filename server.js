@@ -134,36 +134,39 @@ function titleMatchesAllTokens(title, query) {
     .split(/[\s\-_/.,()|"']+/)
     .filter(Boolean);
 
+  // בדיקה האם זה חיפוש דגם מדויק (מכיל מספר או אות דגם קצרה כמו 15, X, S, 5070)
+  const isModelQuery = qTokens.some(qt => /^\d+$/.test(qt) || (qt.length <= 2 && /^[a-z]+$/.test(qt)));
+  let matchedCount = 0;
+
   for (const qt of qTokens) {
+    let tokenMatched = false;
     const syns = getSynonyms(qt);
     if (syns) {
-      const synMatched = tWords.some(tw => {
+      tokenMatched = tWords.some(tw => {
         const twBase = stripHebrewPrefix(tw);
         return syns.some(sy => tw === sy || twBase === sy || twBase.startsWith(sy));
       });
-      if (!synMatched) return false;
-      continue;
-    }
-
-    if (/^\d{3,}$/.test(qt)) {
-      const numMatched = tWords.some(tw => tw === qt || tw.endsWith(qt));
-      if (!numMatched) return false;
+    } else if (/^\d{3,}$/.test(qt)) {
+      tokenMatched = tWords.some(tw => tw === qt || tw.endsWith(qt));
     } else if (qt.length <= 3 || /^\d+$/.test(qt)) {
-      const exactWord = tWords.some(tw => tw === qt);
-      if (!exactWord) return false;
+      tokenMatched = tWords.some(tw => tw === qt);
     } else if (/^[\u0590-\u05FF]+$/.test(qt)) {
       const qtBase = stripHebrewPrefix(qt);
-      const matched = tWords.some(tw => {
+      tokenMatched = tWords.some(tw => {
         const twBase = stripHebrewPrefix(tw);
         return tw === qt || twBase === qtBase || twBase.startsWith(qtBase.slice(0, Math.max(3, qtBase.length - 1)));
       });
-      if (!matched) return false;
     } else {
-      const matched = tWords.some(tw => tw === qt || tw.startsWith(qt) || editDistance1(qt, tw));
-      if (!matched) return false;
+      tokenMatched = tWords.some(tw => tw === qt || tw.startsWith(qt) || editDistance1(qt, tw));
     }
+
+    // בחיפוש דגם מדויק (כמו Xbox Series X או iPhone 15) — חובה שכל מילה תתאים
+    if (isModelQuery && !tokenMatched) return false;
+    if (tokenMatched) matchedCount++;
   }
-  return true;
+
+  // בחיפוש קטגוריה כללי (כמו מחשב גיימינג) — מספיק שלפחות מילה עיקרית אחת תתאים
+  return isModelQuery ? true : matchedCount >= 1;
 }
 
 function isAccessoryWhenNotAsked(title, query) {
@@ -344,12 +347,12 @@ async function fetchSerpApi(params) {
 }
 
 function filterPriceOutliers(offers) {
-  if (offers.length < 4) return offers;
+  if (offers.length < 5) return offers;
   const sorted = [...offers].map(o => o.price).sort((a, b) => a - b);
-  const p75 = sorted[Math.floor(sorted.length * 0.75)];
-  if (p75 >= 800) {
-    const filtered = offers.filter(o => o.price >= p75 * 0.20);
-    return filtered.length >= 1 ? filtered : offers;
+  const median = sorted[Math.floor(sorted.length * 0.50)];
+  if (median >= 800) {
+    const filtered = offers.filter(o => o.price >= median * 0.15);
+    return filtered.length >= 2 ? filtered : offers;
   }
   return offers;
 }

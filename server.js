@@ -31,17 +31,9 @@ const TRUSTED_ISRAELI_STORES = [
   'מובייל', 'סלולר', 'אלקטרוניקה', 'חשמל', 'גיימינג'
 ];
 
-const ACCESSORY_AND_GAME_KEYWORDS = [
-  'כיסוי', 'מגן', 'מדבקה', 'נרתיק', 'כבל', 'מעמד', 'מטען', 'תיק ל', 'עטיפה', 'סיליקון',
-  'שלט', 'בקר', 'משחק', 'סוללה', 'רצועה', 'אוזניות', 'מיקרופון', 'קירור', 'מאוורר',
-  'כרטיס הרחבה', 'כרטיס זיכרון', 'הגה', 'דוושות', 'תיקון', 'השכרה', 'מעבדה',
-  'case', 'cover', 'skin', 'sticker', 'cable', 'stand', 'charger', 'dock', 'mount',
-  'controller', 'dualsense', 'protector', 'tempered glass', 'bag for', 'headset',
-  'cooling', 'fan', 'expansion card', 'battery', 'steering wheel', 'silicone', 'repair',
-  'gift card', 'כרטיס מתנה', 'שובר', 'קוד דיגיטלי', 'game pass', 'xbox live', 'psn',
-  'fc 24', 'fc 25', 'fc 26', 'fifa', 'gta', 'call of duty', 'minecraft', 'forza', 'halo',
-  'nba 2k', 'elden ring', 'hogwarts', 'spider-man', 'god of war', 'assassin', 'cyberpunk',
-  'diablo', 'starfield', 'red dead', 'witcher', 'resident evil', 'mortal kombat', 'tekken'
+// חסימה רק של שוברים/כרטיסי מתנה ושירותי תיקון (לא חוסם שום מוצר אמיתי!)
+const JUNK_KEYWORDS = [
+  'gift card', 'כרטיס מתנה', 'שובר מתנה', 'קוד דיגיטלי', 'מעבדת תיקונים', 'תיקון מסך'
 ];
 
 const OUT_OF_STOCK_KEYWORDS = [
@@ -69,27 +61,146 @@ function checkOutOfStock(...texts) {
   return OUT_OF_STOCK_KEYWORDS.some(k => hay.includes(k));
 }
 
-function isIrrelevantItem(title, query) {
+function isJunkItem(title, query) {
   const t = (title || '').toLowerCase();
   const q = (query || '').toLowerCase();
+  if (JUNK_KEYWORDS.some(k => q.includes(k))) return false;
+  return JUNK_KEYWORDS.some(k => t.includes(k));
+}
 
-  // אם המשתמש חיפש אביזר או משחק בעצמו, אל תסנן אותם
-  const userAskedForAccessory = ACCESSORY_AND_GAME_KEYWORDS.some(k => q.includes(k));
-  if (!userAskedForAccessory) {
-    if (ACCESSORY_AND_GAME_KEYWORDS.some(k => t.includes(k))) return true;
-    if (t.includes('מתאים ל') || t.includes('עבור ') || t.includes('for ps5') || t.includes('for playstation') || t.includes('for xbox') || t.includes('for iphone')) {
-      return true;
+function detectProductDomain(query) {
+  const q = (query || '').toLowerCase();
+  if (/מפצל|מתאם|כבל|מטען|סוללה|hdmi|usb|hub|splitter|adapter|cable|charger/i.test(q)) return 'cable_adapter';
+  if (/מחשב|לפטופ|נייד|laptop|macbook|pc|גיימינג|כרטיס מסך|מעבד/i.test(q)) return 'computer';
+  if (/מסך|טלוויזיה|monitor|tv|oled|qled/i.test(q)) return 'screen';
+  if (/אייפון|iphone|גלקסי|galaxy|טלפון|סלולר|שיאומי|xiaomi|ipad|טאבלט|playstation|ps5|xbox|switch/i.test(q)) return 'mobile_console';
+  if (/בושם|קרם|סרום|שמפו|פנים|הגנה|שמן|קפה|שוקולד|חלב|מזון|שתייה|פרפיום/i.test(q)) return 'liquid_food';
+  if (/מקרר|מכונת כביסה|מייבש|תנור|מיקרוגל|נינג|ninja|שואב|dyson|roborock|מזגן|קומקום/i.test(q)) return 'appliance';
+  if (/נעלי|נעל|חולצה|מכנס|ג׳ינס|ג'ינס|מעיל|שמלה|תיק|nike|adidas|hoka/i.test(q)) return 'fashion';
+  return 'general';
+}
+
+function extractSpecs(title, snippet, delivery, query = '') {
+  const text = `${title || ''} ${snippet || ''} ${delivery || ''}`;
+  const specs = [];
+  const specMap = {};
+  const lower = text.toLowerCase();
+  const domain = detectProductDomain(query);
+
+  // 1. מחשבים, טלפונים וקונסולות
+  if (domain === 'computer') {
+    const ramMatch = text.match(/\b(8|16|24|32|64|128)\s*GB\s*(?:RAM|DDR[45]|זיכרון)?\b/i);
+    if (ramMatch) {
+      const val = `${ramMatch[1]}GB RAM`;
+      specMap.ram = val;
+      specs.push({ label: val, type: 'spec' });
+    }
+    const gpuMatch = text.match(/\b(RTX\s*\d{4}(?:\s*Ti|\s*Super)?|GTX\s*\d{4}|RX\s*\d{4}(?:\s*XT)?|Arc\s*A\d{3}|Intel\s*Iris\s*Xe|Radeon\s*Graphics)\b/i);
+    if (gpuMatch) {
+      const gpuVal = gpuMatch[1].replace(/\s+/g, ' ').toUpperCase();
+      specMap.gpu = gpuVal;
+      specs.push({ label: gpuVal, type: 'spec' });
+    }
+    const cpuMatch = text.match(/\b(Intel\s*(?:Core\s*)?(?:i[3579]|Ultra\s*[579])|Core\s*i[3579]|Ryzen\s*[3579]|Apple\s*M[1-4](?:\s*Pro|\s*Max)?|\bM[1-4]\b)/i);
+    if (cpuMatch) {
+      const cpuVal = cpuMatch[1].replace(/\s+/g, ' ').trim();
+      specMap.cpu = cpuVal;
+      specs.push({ label: cpuVal, type: 'spec' });
     }
   }
 
-  // ודא שרוב מילות החיפוש אכן מופיעות בכותרת המוצר
-  const qWords = q.split(/\s+/).filter(w => w.length >= 2);
-  if (qWords.length >= 2) {
-    const matched = qWords.filter(w => t.includes(w)).length;
-    if (matched / qWords.length < 0.6) return true;
+  if (domain === 'computer' || domain === 'mobile_console') {
+    const storageMatches = text.match(/\b(1|2|4)\s*(?:TB|טרה)\b|\b(64|128|256|512)\s*(?:GB|ג['׳]?יגה|ג״ב)\b/gi);
+    if (storageMatches) {
+      const unique = [...new Set(storageMatches.map(m => m.replace(/\s+/g, '').toUpperCase().replace('טרה', 'TB').replace('ג׳יגה', 'GB').replace('ג״ב', 'GB').replace("ג'יגה", 'GB')))];
+      const picked = unique.find(u => !specMap.ram || !specMap.ram.startsWith(u)) || unique[0];
+      if (picked) {
+        specMap.storage = picked;
+        specs.push({ label: `אחסון ${picked}`, type: 'storage' });
+      }
+    }
   }
 
-  return false;
+  // 2. גודל מסך — רק למסכים, טלוויזיות ומחשבים ניידים!
+  if (domain === 'screen' || domain === 'computer') {
+    const screenMatch = text.match(/\b(13|14|15\.6|15|16|17|24|27|32|43|50|55|65|75|85)\s*(?:"|''|אינץ|inch)\b/i);
+    if (screenMatch) {
+      specMap.screen = `${screenMatch[1]}"`;
+      specs.push({ label: `מסך ${screenMatch[1]}"`, type: 'spec' });
+    }
+  }
+
+  // 3. מפצלים, כבלים ומתאמים
+  if (domain === 'cable_adapter') {
+    const portsMatch = text.match(/\b(2|3|4|5|6|7|8|10|12)\s*(?:יציאות|כניסות|פורט|ports?)\b/i);
+    if (portsMatch) {
+      specMap.ports = `${portsMatch[1]} יציאות`;
+      specs.push({ label: `${portsMatch[1]} יציאות`, type: 'spec' });
+    }
+    const resMatch = text.match(/\b(4K|8K|1080P|60Hz|120Hz|144Hz)\b/i);
+    if (resMatch) {
+      specMap.resolution = resMatch[1].toUpperCase();
+      specs.push({ label: resMatch[1].toUpperCase(), type: 'storage' });
+    }
+    const wattMatch = text.match(/\b(20|30|45|65|100|140)\s*W\b/i);
+    if (wattMatch) {
+      specMap.power = `${wattMatch[1]}W`;
+      specs.push({ label: `${wattMatch[1]}W`, type: 'spec' });
+    }
+  }
+
+  // 4. מוצרי חשמל ובית
+  if (domain === 'appliance') {
+    const capMatch = text.match(/\b(\d{1,3}(?:\.\d)?)\s*(?:ליטר|ק״ג|ק"ג|קילו|L|KG)\b/i);
+    if (capMatch) {
+      specMap.capacity = capMatch[0].trim();
+      specs.push({ label: capMatch[0].trim(), type: 'storage' });
+    }
+    const wattMatch = text.match(/\b(\d{3,4})\s*(?:W|וואט)\b/i);
+    if (wattMatch) {
+      specMap.power = `${wattMatch[1]}W`;
+      specs.push({ label: `${wattMatch[1]}W`, type: 'spec' });
+    }
+  }
+
+  // 5. פארם, בשמים ומזון
+  if (domain === 'liquid_food') {
+    const volMatch = text.match(/\b(\d{2,4})\s*(?:מ"ל|מ״ל|מל|ml|גרם|ג'|g|ליטר|ק"ג|ק״ג)\b/i);
+    if (volMatch) {
+      specMap.volume = volMatch[0].trim();
+      specs.push({ label: volMatch[0].trim(), type: 'storage' });
+    }
+  }
+
+  // 6. אופנה ונעליים
+  if (domain === 'fashion') {
+    if (/גברים|men/i.test(lower)) { specMap.gender = 'גברים'; specs.push({ label: 'גברים', type: 'spec' }); }
+    else if (/נשים|women/i.test(lower)) { specMap.gender = 'נשים'; specs.push({ label: 'נשים', type: 'spec' }); }
+    else if (/ילדים|נוער|kids/i.test(lower)) { specMap.gender = 'ילדים'; specs.push({ label: 'ילדים', type: 'spec' }); }
+  }
+
+  // 7. מצב + יבואן (רלוונטי לכל מוצר)
+  if (/מחודש|תצוגה|עודפים|יד שנייה|refurbished|renewed|used|open box/i.test(lower)) {
+    specMap.condition = 'מחודש / תצוגה';
+    specs.push({ label: 'מחודש / תצוגה', type: 'warning' });
+  } else {
+    specMap.condition = 'חדש';
+  }
+
+  if (/יבואן רשמי|אחריות יבואן רשמי|רשמי/i.test(text)) {
+    specMap.importer = 'יבואן רשמי';
+    specs.push({ label: 'יבואן רשמי', type: 'official' });
+  } else if (/יבוא מקביל|יבואן מקביל/i.test(text)) {
+    specMap.importer = 'יבוא מקביל';
+    specs.push({ label: 'יבוא מקביל', type: 'parallel' });
+  }
+
+  if (domain === 'mobile_console') {
+    if (/digital edition|דיגיטלית|ללא כונן/i.test(lower)) specs.push({ label: 'גרסה דיגיטלית', type: 'spec' });
+    else if (/עם כונן|blu-?ray|disc/i.test(lower)) specs.push({ label: 'כולל כונן דיסקים', type: 'spec' });
+  }
+
+  return { specs, specMap };
 }
 
 function parsePrice(raw) {
@@ -125,20 +236,13 @@ async function fetchSerpApi(params) {
   return data;
 }
 
-function filterPriceOutliers(offers, query) {
-  if (offers.length < 3) return offers;
-  const q = (query || '').toLowerCase();
-  const userAskedForAccessory = ACCESSORY_AND_GAME_KEYWORDS.some(k => q.includes(k));
-  if (userAskedForAccessory) return offers;
-
+function filterPriceOutliers(offers) {
+  if (offers.length < 6) return offers;
   const sorted = [...offers].map(o => o.price).sort((a, b) => a - b);
-  // אחוזון 75 מייצג את מחיר המוצר האמיתי גם אם השתרבבו פריטים זולים
   const p75 = sorted[Math.floor(sorted.length * 0.75)];
-  if (p75 >= 800) {
-    return offers.filter(o => o.price >= p75 * 0.45);
-  }
-  if (p75 >= 200) {
-    return offers.filter(o => o.price >= p75 * 0.30);
+  if (p75 >= 1000) {
+    const filtered = offers.filter(o => o.price >= p75 * 0.30);
+    return filtered.length >= 2 ? filtered : offers;
   }
   return offers;
 }
@@ -155,16 +259,20 @@ function mapShoppingItems(items, query) {
       const isIL = isIsraeliStore(store, url);
       const foreignBrand = getForeignBrand(store, url);
 
-      // רק חנויות ישראליות, Amazon או AliExpress — כל שאר אתרי חו"ל נזרקים!
+      // רק חנויות ישראליות, Amazon או AliExpress
       if (!isIL && !foreignBrand) return null;
-      if (isIrrelevantItem(title, query)) return null;
+      if (isJunkItem(title, query)) return null;
 
       const outOfStock = checkOutOfStock(title, item.snippet, item.delivery, item.availability, item.tag);
+      const { specs, specMap } = extractSpecs(title, item.snippet, item.delivery, query);
 
       return {
         id: `offer-${idx}-${Date.now()}`,
         store: foreignBrand || store,
         title,
+        snippet: item.snippet || '',
+        specs,
+        specMap,
         price,
         shipping: 0,
         shippingNote: item.delivery || '',
@@ -259,14 +367,18 @@ app.get('/api/search', async (req, res) => {
           const isIL = isIsraeliStore(domain, item.link);
           const foreignBrand = getForeignBrand(domain, item.link);
           if (!isIL && !foreignBrand) return null;
-          if (isIrrelevantItem(item.title, query)) return null;
+          if (isJunkItem(item.title, query)) return null;
 
           const outOfStock = checkOutOfStock(item.title, item.snippet, extTop && extTop.availability);
+          const { specs, specMap } = extractSpecs(item.title, item.snippet, '', query);
 
           return {
             id: `org-${idx}-${Date.now()}`,
             store: foreignBrand || domain,
             title: item.title || query,
+            snippet: item.snippet || '',
+            specs,
+            specMap,
             price,
             shipping: 0,
             shippingNote: '',
@@ -293,7 +405,7 @@ app.get('/api/search', async (req, res) => {
       });
     }
 
-    offers = filterPriceOutliers(offers, query);
+    offers = filterPriceOutliers(offers);
 
     if (!offers.length) {
       return res.json({ query, products: [] });

@@ -222,6 +222,9 @@
             </label>
           </div>
         </div>
+
+        <!-- Dynamic Spec Filters Bar -->
+        <div id="specFiltersBar" class="hidden pt-2.5 border-t border-slate-100 flex items-center gap-2 flex-wrap"></div>
       </div>
 
       <!-- All Store Offers List -->
@@ -640,6 +643,8 @@
       sort: 'value',
       regionFilter: 'all',
       filterOutliers: true,
+      specFilters: {},
+      maxPriceFilter: '', 
       weights: { price: 45, rating: 25, speed: 15, trust: 15 },
       activeProduct: null,
       savedProducts: [],
@@ -732,6 +737,8 @@
         const data = await res.json();
         if (res.ok && data.products && data.products.length) {
           state.activeProduct = data.products[0];
+          state.specFilters = {};
+          state.maxPriceFilter = '';
           switchTab('survey');
           showToast(`נמצאו ${data.products[0].offers.length} אופציות!`);
         } else {
@@ -769,6 +776,18 @@
         filtered = filtered.filter(o => o.isIsraeli);
       } else if (state.regionFilter === 'intl') {
         filtered = filtered.filter(o => !o.isIsraeli);
+      }
+
+      // סינון לפי מסנני מפרט דינמיים (נפח, RAM, כרטיס מסך, מעבד, מסך, יבואן, מצב)
+      for (const [k, v] of Object.entries(state.specFilters)) {
+        if (v) {
+          filtered = filtered.filter(o => o.specMap && o.specMap[k] === v);
+        }
+      }
+
+      // סינון לפי מחיר מקסימלי
+      if (state.maxPriceFilter && Number(state.maxPriceFilter) > 0) {
+        filtered = filtered.filter(o => (Number(o.price) + Number(o.shipping || 0)) <= Number(state.maxPriceFilter));
       }
 
       if (!filtered.length) return [];
@@ -821,6 +840,87 @@
       } catch (e) {}
     }
 
+    const SPEC_LABELS = {
+      storage: 'נפח אחסון',
+      ram: 'זיכרון RAM',
+      gpu: 'כרטיס מסך',
+      cpu: 'מעבד',
+      screen: 'גודל מסך',
+      ports: 'יציאות',
+      resolution: 'רזולוציה',
+      power: 'הספק',
+      capacity: 'קיבולת',
+      volume: 'תכולה',
+      gender: 'מגדר',
+      importer: 'יבואן',
+      condition: 'מצב'
+    };
+
+    function renderSpecFilters(offers) {
+      const bar = document.getElementById('specFiltersBar');
+      if (!offers || !offers.length) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+
+      const optionsByKey = {};
+      Object.keys(SPEC_LABELS).forEach(k => { optionsByKey[k] = new Set(); });
+      offers.forEach(o => {
+        if (!o.specMap) return;
+        for (const [k, v] of Object.entries(o.specMap)) {
+          if (optionsByKey[k] && v) optionsByKey[k].add(v);
+        }
+      });
+
+      const activeKeys = Object.keys(SPEC_LABELS).filter(k => k === 'condition' ? optionsByKey[k].size > 1 : optionsByKey[k].size > 0);
+      bar.classList.remove('hidden');
+
+      const selectsHTML = activeKeys.map(k => {
+        const vals = [...optionsByKey[k]].sort();
+        const cur = state.specFilters[k] || '';
+        return `
+          <select data-spec-key="${k}" class="spec-filter-select bg-slate-50 border ${cur ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700'} rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none">
+            <option value="">${SPEC_LABELS[k]}: הכל</option>
+            ${vals.map(v => `<option value="${v}" ${cur === v ? 'selected' : ''}>${v}</option>`).join('')}
+          </select>
+        `;
+      }).join('');
+
+      const hasAnyFilter = Object.values(state.specFilters).some(Boolean) || Boolean(state.maxPriceFilter);
+
+      bar.innerHTML = `
+        <span class="text-[11px] font-bold text-slate-400 ml-1 shrink-0">סינון מפרט:</span>
+        ${selectsHTML}
+        <input id="maxPriceInput" type="number" min="0" placeholder="עד מחיר ₪" value="${state.maxPriceFilter || ''}" class="w-28 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500" />
+        ${hasAnyFilter ? '<button id="btnClearSpecFilters" type="button" class="text-xs font-bold text-rose-600 hover:underline px-1.5">נקה מסננים</button>' : ''}
+      `;
+
+      bar.querySelectorAll('.spec-filter-select').forEach(sel => {
+        sel.addEventListener('change', (e) => {
+          state.specFilters[sel.dataset.specKey] = e.target.value;
+          renderSurvey();
+        });
+      });
+
+      const maxInput = document.getElementById('maxPriceInput');
+      if (maxInput) {
+        maxInput.addEventListener('change', (e) => {
+          state.maxPriceFilter = e.target.value;
+          renderSurvey();
+        });
+      }
+
+      const clearSpecBtn = document.getElementById('btnClearSpecFilters');
+      if (clearSpecBtn) {
+        clearSpecBtn.addEventListener('click', () => {
+          state.specFilters = {};
+          state.maxPriceFilter = '';
+          renderSurvey();
+        });
+      }
+    }
+
     function renderSurvey() {
       const toolbar = document.getElementById('surveyToolbar');
       const listEl = document.getElementById('allOffersList');
@@ -837,6 +937,7 @@
       }
 
       readyEl.classList.add('hidden');
+      renderSpecFilters(state.activeProduct.offers);
       const offers = scoreAndSortOffers(state.activeProduct.offers);
 
       toolbar.classList.remove('hidden');
@@ -882,7 +983,20 @@
                 ${!o.outOfStock && isTopRated ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white">⭐ דירוג שיא</span>' : ''}
               </div>
 
-              ${o.title ? `<p class="text-xs text-slate-600 line-clamp-2">${o.title}</p>` : ''}
+              ${o.title ? `<p class="text-xs font-medium text-slate-700 leading-relaxed">${o.title}</p>` : ''}
+              ${(o.specs && o.specs.length) ? `
+                <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+                  ${o.specs.map(sp => {
+                    let cls = 'bg-slate-100 text-slate-700 border-slate-200';
+                    if (sp.type === 'storage') cls = 'bg-indigo-50 text-indigo-800 border-indigo-200 font-bold';
+                    if (sp.type === 'warning') cls = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
+                    if (sp.type === 'official') cls = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-bold';
+                    if (sp.type === 'parallel') cls = 'bg-amber-50 text-amber-800 border-amber-200 font-bold';
+                    return `<span class="text-[11px] px-2 py-0.5 rounded-md border ${cls}">${sp.label}</span>`;
+                  }).join('')}
+                </div>
+              ` : ''}
+              ${(o.shippingNote || o.snippet) ? `<p class="text-[11px] text-slate-500 leading-relaxed">${o.shippingNote ? o.shippingNote : o.snippet}</p>` : ''}
             </div>
 
             <div class="pt-3 border-t border-slate-100 flex items-end justify-between gap-3">

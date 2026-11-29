@@ -96,16 +96,25 @@ function editDistance1(a, b) {
 // בדיקת התאמה מדויקת ברמת מילה שלמה (מונע מ-"x" להתאים ל-"xbox" או "15" ל-"150")
 const SYNONYM_GROUPS = [
   ['גיימינג', 'gaming', 'gamer', 'גיימר', 'משחקים'],
-  ['מחשב', 'מחשבים', 'pc', 'desktop', 'נייח', 'מארז'],
+  ['מחשב', 'מחשבים', 'pc', 'desktop', 'נייח'],
   ['נייד', 'לפטופ', 'laptop', 'notebook', 'ultrabook'],
   ['טלפון', 'סלולרי', 'סמארטפון', 'phone', 'smartphone'],
   ['אוזניות', 'headphones', 'headset', 'earbuds'],
   ['מסך', 'מוניטור', 'monitor', 'display'],
   ['טלוויזיה', 'tv', 'smart'],
-  ['שואב', 'vacuum'],
-  ['מקרר', 'refrigerator', 'fridge'],
-  ['מפצל', 'splitter', 'hub', 'switch'],
-  ['מתאם', 'adapter', 'dongle']
+  ['שואב', 'שואבים', 'vacuum'],
+  ['מקרר', 'מקררים', 'refrigerator', 'fridge'],
+  ['מפצל', 'מפצלים', 'splitter', 'hub', 'switch'],
+  ['מתאם', 'מתאמים', 'adapter', 'dongle'],
+  ['מכונת', 'מכונה', 'machine', 'maker'],
+  ['מזון', 'אוכל', 'food'],
+  ['כלבים', 'כלב', 'dog'],
+  ['חתולים', 'חתול', 'cat'],
+  ['כיסא', 'כסא', 'כיסאות', 'chair'],
+  ['שולחן', 'שולחנות', 'desk', 'table'],
+  ['נעלי', 'נעל', 'נעליים', 'shoes'],
+  ['בושם', 'בשמים', 'perfume', 'eau'],
+  ['שעון', 'שעונים', 'watch', 'smartwatch']
 ];
 
 function getSynonyms(word) {
@@ -122,24 +131,23 @@ function stripHebrewPrefix(word) {
   return word;
 }
 
-function titleMatchesAllTokens(title, query) {
+function getTitleTokenScore(title, query) {
   const stopWords = new Set(['של', 'עם', 'ל', 'את', 'על', 'או', 'the', 'for', 'with', 'and', 'in', 'a']);
   const qTokens = (query || '')
     .toLowerCase()
     .split(/[\s\-_/.,()]+/)
     .filter(w => w.length >= 1 && !stopWords.has(w));
-  if (!qTokens.length) return true;
+  if (!qTokens.length) return { ratio: 1, headMatched: true, allMatched: true };
 
   const tWords = (title || '')
     .toLowerCase()
     .split(/[\s\-_/.,()|"']+/)
     .filter(Boolean);
 
-  // בדיקה האם זה חיפוש דגם מדויק (מכיל מספר או אות דגם קצרה כמו 15, X, S, 5070)
-  const isModelQuery = qTokens.some(qt => /^\d+$/.test(qt) || (qt.length <= 2 && /^[a-z]+$/.test(qt)));
   let matchedCount = 0;
+  let headMatched = false;
 
-  for (const qt of qTokens) {
+  qTokens.forEach((qt, idx) => {
     let tokenMatched = false;
     const syns = getSynonyms(qt);
     if (syns) {
@@ -155,19 +163,32 @@ function titleMatchesAllTokens(title, query) {
       const qtBase = stripHebrewPrefix(qt);
       tokenMatched = tWords.some(tw => {
         const twBase = stripHebrewPrefix(tw);
-        return tw === qt || twBase === qtBase || twBase.startsWith(qtBase.slice(0, Math.max(3, qtBase.length - 1)));
+        return tw === qt || twBase === qtBase || (qtBase.length >= 4 && twBase.startsWith(qtBase.slice(0, qtBase.length - 1)));
       });
     } else {
       tokenMatched = tWords.some(tw => tw === qt || tw.startsWith(qt) || editDistance1(qt, tw));
     }
 
-    // בחיפוש דגם מדויק (כמו Xbox Series X או iPhone 15) — חובה שכל מילה תתאים
-    if (isModelQuery && !tokenMatched) return false;
-    if (tokenMatched) matchedCount++;
-  }
+    if (tokenMatched) {
+      matchedCount++;
+      if (idx === 0) headMatched = true;
+    }
+  });
 
-  // בחיפוש קטגוריה כללי (כמו מחשב גיימינג) — מספיק שלפחות מילה עיקרית אחת תתאים
-  return isModelQuery ? true : matchedCount >= 1;
+  return {
+    ratio: matchedCount / qTokens.length,
+    headMatched,
+    allMatched: matchedCount === qTokens.length
+  };
+}
+
+function titleMatchesAllTokens(title, query) {
+  const { ratio, headMatched, allMatched } = getTitleTokenScore(title, query);
+  // דרוש התאמה מלאה של כל המילים (או לפחות 70% + המילה הראשונה שהיא סוג המוצר בחיפושים של 3+ מילים)
+  if (allMatched) return true;
+  const wordCount = (query || '').trim().split(/\s+/).length;
+  if (wordCount >= 3 && ratio >= 0.7 && headMatched) return true;
+  return false;
 }
 
 function isAccessoryWhenNotAsked(title, query) {
@@ -463,6 +484,21 @@ function mapShoppingItems(items, query) {
     })
     .filter(Boolean);
 }
+
+// השלמה אוטומטית חיה לכל מילה בעברית ובאנגלית (חינמי וללא הגבלה)
+app.get('/api/suggest', async (req, res) => {
+  const q = (req.query.q || '').trim();
+  if (!q) return res.json({ suggestions: [] });
+  try {
+    const url = `https://suggestqueries.google.com/complete/search?client=firefox&hl=iw&gl=il&q=${encodeURIComponent(q)}`;
+    const r = await fetch(url);
+    const data = await r.json();
+    const suggestions = Array.isArray(data) && Array.isArray(data[1]) ? data[1].slice(0, 8) : [];
+    res.json({ suggestions });
+  } catch (e) {
+    res.json({ suggestions: [] });
+  }
+});
 
 app.get('/api/health', (req, res) => {
   const activeProvider = SERPER_API_KEY ? 'Serper.dev (2,500 חיפושים חינם)' : (SERPAPI_KEY ? 'SerpApi' : null);

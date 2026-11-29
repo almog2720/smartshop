@@ -1471,23 +1471,17 @@
       const searchInput = document.getElementById('searchInput');
       const acList = document.getElementById('autocompleteList');
 
-      function renderAutocomplete(val) {
-        const q = val.trim().toLowerCase();
-        if (!q) {
-          acList.classList.add('hidden');
-          acList.innerHTML = '';
-          return;
-        }
-        const mergedTerms = [...new Set([...state.recentQueries, ...AUTOCOMPLETE_TERMS])];
-        const matches = mergedTerms.filter(t => t.toLowerCase().includes(q)).slice(0, 7);
+      let acTimer = null;
+
+      function paintAutocomplete(matches) {
         if (!matches.length) {
           acList.classList.add('hidden');
           acList.innerHTML = '';
           return;
         }
-        acList.innerHTML = matches.map(m => `
-          <button type="button" data-ac="${m}" class="ac-item w-full text-right px-4 py-2.5 text-sm hover:bg-blue-50 flex items-center justify-between gap-2 transition">
-            <span class="font-medium text-slate-800">${m}</span>
+        acList.innerHTML = matches.slice(0, 8).map(m => `
+          <button type="button" data-ac="${escapeAttr(m)}" class="ac-item w-full text-right px-4 py-2.5 text-sm hover:bg-blue-50 flex items-center justify-between gap-2 transition">
+            <span class="font-medium text-slate-800">${escapeAttr(m)}</span>
             <i data-lucide="arrow-up-left" class="w-3.5 h-3.5 text-slate-400"></i>
           </button>
         `).join('');
@@ -1502,6 +1496,34 @@
             runLiveSearchIfConnected();
           });
         });
+      }
+
+      function renderAutocomplete(val) {
+        const raw = val.trim();
+        const q = raw.toLowerCase();
+        if (!q) {
+          acList.classList.add('hidden');
+          acList.innerHTML = '';
+          return;
+        }
+        const localTerms = [...new Set([...state.recentQueries, ...AUTOCOMPLETE_TERMS])];
+        const localMatches = localTerms.filter(t => t.toLowerCase().includes(q));
+        paintAutocomplete(localMatches);
+
+        const base = getApiBase();
+        if (base !== null && state.serverConnected) {
+          clearTimeout(acTimer);
+          acTimer = setTimeout(async () => {
+            try {
+              const res = await fetch(`${base}/api/suggest?q=${encodeURIComponent(raw)}`);
+              const data = await res.json();
+              if (res.ok && Array.isArray(data.suggestions) && searchInput.value.trim().toLowerCase() === q) {
+                const combined = [...new Set([...localMatches, ...data.suggestions])];
+                paintAutocomplete(combined);
+              }
+            } catch (e) {}
+          }, 180);
+        }
       }
 
       document.addEventListener('click', (e) => {
